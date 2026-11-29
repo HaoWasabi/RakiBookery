@@ -423,3 +423,30 @@ WHERE NOT EXISTS (
     FROM `promo` AS p
     WHERE p.`Name` = seed.`Name`
 );
+
+-- RakiBookery: các bài đánh giá sách từ khách hàng
+-- Chạy một lần trên cơ sở dữ liệu bookstoredb hiện có.
+CREATE TABLE IF NOT EXISTS `book_reviews` (
+    `ReviewID` INT NOT NULL AUTO_INCREMENT,
+    `UserID` INT NOT NULL,
+    `OrderID` INT NOT NULL,
+    `BookID` INT NOT NULL,
+    `Rating` TINYINT UNSIGNED NOT NULL,
+    `Comment` TEXT NULL,
+    `CreatedAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `UpdatedAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`ReviewID`),
+    UNIQUE KEY `uq_user_order_book` (`UserID`, `OrderID`, `BookID`),
+    KEY `idx_book_reviews_book` (`BookID`),
+    KEY `idx_book_reviews_order` (`OrderID`),
+    CONSTRAINT `chk_book_reviews_rating` CHECK (`Rating` BETWEEN 1 AND 5),
+    CONSTRAINT `fk_book_reviews_user` FOREIGN KEY (`UserID`) REFERENCES `user` (`UserID`),
+    CONSTRAINT `fk_book_reviews_order` FOREIGN KEY (`OrderID`) REFERENCES `order` (`OrderID`),
+    CONSTRAINT `fk_book_reviews_book` FOREIGN KEY (`BookID`) REFERENCES `book` (`BookID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Chạy một lần trên database RakiBookery.
+-- Hai trường này lưu người nhận theo từng đơn hàng, không ghi đè hồ sơ user.
+ALTER TABLE `order`
+    ADD COLUMN `RecipientName` varchar(100) DEFAULT NULL AFTER `UserID`,
+    ADD COLUMN `RecipientPhone` varchar(20) DEFAULT NULL AFTER `RecipientName`;

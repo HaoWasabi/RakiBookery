@@ -32,6 +32,51 @@ class OrderController extends BaseController
         $orders = $this->orderModel->getAllOrders();
         // require_once __DIR__ . '/../views/admin-orders.php';  // ✅ Đúng
     }
+    // Cập nhật thông tin người nhận và địa chỉ giao hàng của một đơn hàng.
+    public function updateOrderDetails()
+    {
+        $this->requireAdmin();
+        $this->requirePost();
+
+        $data = $this->getRequestData();
+        $orderId = filter_var($data['orderId'] ?? null, FILTER_VALIDATE_INT);
+        $fields = ['customerName', 'phone', 'address', 'ward', 'district', 'city'];
+        $values = [];
+
+        if (!$orderId || $orderId < 1) {
+            $this->responseJson(['success' => false, 'message' => 'Mã đơn hàng không hợp lệ.'], 400);
+        }
+
+        foreach ($fields as $field) {
+            $values[$field] = trim((string)($data[$field] ?? ''));
+            if ($values[$field] === '') {
+                $this->responseJson(['success' => false, 'message' => 'Vui lòng nhập đầy đủ thông tin bắt buộc.'], 400);
+            }
+        }
+
+        $length = function ($value) {
+            return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+        };
+        if ($length($values['customerName']) > 100 || $length($values['phone']) > 20 ||
+            $length($values['address']) > 255 || $length($values['ward']) > 100 ||
+            $length($values['district']) > 100 || $length($values['city']) > 100) {
+            $this->responseJson(['success' => false, 'message' => 'Một hoặc nhiều trường vượt quá độ dài cho phép.'], 400);
+        }
+
+        $result = $this->orderModel->updateOrderCustomerAndAddress($orderId, $values);
+        if (!$result) {
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Không thể cập nhật. Đơn hàng có thể không tồn tại hoặc không còn ở trạng thái Chờ xác nhận/Chờ giao.'
+            ], 409);
+        }
+
+        $this->responseJson([
+            'success' => true,
+            'message' => 'Đã cập nhật thông tin khách hàng và địa chỉ giao hàng.'
+        ]);
+    }
+
     // Cập nhật trạng thái đơn hàng
     public function updateStatus()
     {

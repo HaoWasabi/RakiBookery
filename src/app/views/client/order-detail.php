@@ -178,6 +178,7 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        <?php require __DIR__ . '/review-form.php'; ?>
                                     </div>
                                 <?php endforeach; ?>
 
@@ -200,7 +201,7 @@
                         } else {
                             ?>
                             <div class="list-group list-group-flush scrollable-items">
-                                <?php foreach ($order['details'] as $index => $item): ?>
+                                <?php foreach ($order['OrderDetails'] as $index => $item): ?>
                                     <div class="list-group-item product-item">
                                         <div class="d-flex align-items-center">
                                             <div class="item-number"><?php echo $index + 1; ?></div>
@@ -231,6 +232,7 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        <?php require __DIR__ . '/review-form.php'; ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -426,6 +428,20 @@
         font-size: 0.75rem;
         font-weight: bold;
     }
+
+    .book-review-panel {
+        border-top: 1px solid #e9ecef;
+        margin-top: 1rem;
+        padding-top: 1rem;
+    }
+    .review-stars { display: inline-flex; gap: .25rem; }
+    .review-star {
+        border: 0; background: transparent; color: #cbd0d5;
+        font-size: 1.65rem; line-height: 1; padding: .1rem; cursor: pointer;
+    }
+    .review-star.is-active { color: #f0ad00; }
+    .review-star:disabled { cursor: not-allowed; opacity: .65; }
+    .review-disabled { background: #f8f9fa; border-radius: .5rem; padding: 1rem; }
 </style>
 
 <!-- Custom JavaScript -->
@@ -498,6 +514,68 @@
                     });
                 });
         }
+
+
+        // Submit or update book reviews
+        document.querySelectorAll('.book-review-form').forEach(form => {
+            const stars = form.querySelectorAll('.review-star');
+            const ratingInput = form.querySelector('input[name="rating"]');
+            const ratingText = form.querySelector('.rating-label');
+
+            const paintStars = value => {
+                stars.forEach(star => {
+                    const active = Number(star.dataset.rating) <= Number(value);
+                    star.classList.toggle('is-active', active);
+                    star.setAttribute('aria-pressed',
+                        active && Number(star.dataset.rating) === Number(value) ? 'true' : 'false');
+                });
+                if (ratingText) {
+                    ratingText.textContent = value ? `${value}/5 sao` : 'Chưa chọn số sao';
+                }
+            };
+
+            stars.forEach(star => {
+                star.addEventListener('click', () => {
+                    if (star.disabled) return;
+                    ratingInput.value = star.dataset.rating;
+                    paintStars(ratingInput.value);
+                });
+            });
+            paintStars(ratingInput ? ratingInput.value : 0);
+
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                const submitButton = form.querySelector('button[type="submit"]');
+                if (!ratingInput.value) {
+                    showSweetAlert('Vui lòng chọn số sao trước khi gửi đánh giá.', {
+                        icon: 'warning', title: 'Thiếu số sao'
+                    });
+                    return;
+                }
+
+                submitButton.disabled = true;
+                try {
+                    const response = await fetch('/api/reviews/submit', {
+                        method: 'POST',
+                        body: new FormData(form),
+                        credentials: 'same-origin'
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || 'Không thể gửi đánh giá.');
+                    }
+                    showSweetAlert(data.message, {
+                        icon: 'success', title: 'Đánh giá thành công'
+                    }).then(() => window.location.reload());
+                } catch (error) {
+                    showSweetAlert(error.message || 'Đã xảy ra lỗi khi gửi đánh giá.', {
+                        icon: 'error', title: 'Không thể gửi đánh giá'
+                    });
+                } finally {
+                    submitButton.disabled = false;
+                }
+            });
+        });
 
         // Xử lý nút Xem thêm/Thu gọn
         const showMoreBtn = document.getElementById('showMoreBtn');
