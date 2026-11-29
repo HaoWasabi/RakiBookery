@@ -23,7 +23,7 @@
             <div class="stats-card bg-info text-white h-100">
                 <div class="stats-card-body">
                     <div class="stats-card-value">< ?= $statusCounts['confirmed'] ?></div>
-                    <div class="stats-card-label">Đã xác nhận</div>
+                    <div class="stats-card-label">Chờ giao</div>
                     <div class="stats-card-icon">
                         <i class="fas fa-truck"></i>
                     </div>
@@ -66,7 +66,7 @@
                         <select class="form-select" id="orderStatus">
                             <option value="">Tất cả</option>
                             <option value="pending">Chờ xác nhận</option>
-                            <option value="confirmed">Đã xác nhận</option>
+                            <option value="confirmed">Chờ giao</option>
                             <!-- <option value="shipping">Đang giao</option> -->
                             <option value="delivered_success">Đã giao</option>
                             <option value="canceled">Đã hủy</option>
@@ -212,7 +212,7 @@
                 case 'pending':
                     return 'Chờ xác nhận';
                 case 'confirmed':
-                    return 'Đã xác nhận';
+                    return 'Chờ giao';
                 case 'delivered_success':
                     return 'Đã giao hàng';
                 case 'canceled':

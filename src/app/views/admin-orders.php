@@ -119,7 +119,7 @@
                 <select class="form-select" id="status" name="status">
                     <option value="">Tất cả</option>
                     <option value="pending">Chờ xác nhận</option>
-                    <option value="confirmed">Đã xác nhận</option>
+                    <option value="confirmed">Chờ giao</option>
                     <option value="delivered_success">Đã giao hàng</option>
                     <option value="canceled">Đã hủy</option>
                 </select>
