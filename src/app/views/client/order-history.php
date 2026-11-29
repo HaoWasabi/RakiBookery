@@ -40,7 +40,7 @@
                                 <select class="form-select" id="status" name="Status">
                                     <option value="">Tất cả trạng thái</option>
                                     <option value="pending" <?= (isset($_GET['Status']) && $_GET['Status'] === 'pending') ? 'selected' : '' ?>>Chờ xác nhận</option>
-                                    <option value="confirmed" <?= (isset($_GET['Status']) && $_GET['Status'] === 'confirmed') ? 'selected' : '' ?>>Đã xác nhận</option>
+                                    <option value="confirmed" <?= (isset($_GET['Status']) && $_GET['Status'] === 'confirmed') ? 'selected' : '' ?>>Chờ giao</option>
                                     <option value="delivered_success" <?= (isset($_GET['Status']) && $_GET['Status'] === 'delivered_success') ? 'selected' : '' ?>>Đã giao hàng
                                     </option>
                                     <option value="canceled" <?= (isset($_GET['Status']) && $_GET['Status'] === 'canceled') ? 'selected' : '' ?>>Đã hủy</option>
@@ -135,7 +135,7 @@
                                     break;
                                 case 'confirmed':
                                     statusClass = 'info';
-                                    statusText = 'Đã xác nhận';
+                                    statusText = 'Chờ giao';
                                     break;
                                 case 'delivered_success':
                                     statusClass = 'success';

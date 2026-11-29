@@ -16,7 +16,7 @@ switch ($order['Status']) {
         $status_text = 'Chờ xác nhận'; $statusStage = 1;
         $badgeBg = '#fff3cd'; $badgeColor = '#856404'; break;
     case 'confirmed':
-        $status_text = 'Đã xác nhận'; $statusStage = 2;
+        $status_text = 'Chờ giao'; $statusStage = 2;
         $badgeBg = '#d1ecf1'; $badgeColor = '#0c5460'; break;
     case 'delivered_success':
         $status_text = 'Đã giao hàng'; $statusStage = 4;
@@ -195,7 +195,7 @@ $pct = min(($statusStage/3)*100, 100);
                     <?php foreach ($orderDetails as $i => $item): ?>
                     <tr>
                         <td><?= $i + 1 ?></td>
-                        <td><img src="<?= s3_url($item['ImageURL'] ?? null) ?>" alt="" style="width:65px;height:85px;object-fit:cover;border-radius:4px;"></td>
+                        <td><img src="<?= $item['ImageURL'] ?>" alt="" style="width:65px;height:85px;object-fit:cover;border-radius:4px;"></td>
                         <td>
                             <div class="fw-medium"><?= htmlspecialchars($item['ProductName']) ?></div>
                             <div class="text-secondary small">
