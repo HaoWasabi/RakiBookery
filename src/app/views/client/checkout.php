@@ -152,12 +152,17 @@
                             $isPaypal = stripos($method['Name'], 'paypal') !== false;
                             $isCod    = stripos($method['Name'], 'tiền mặt') !== false || stripos($method['Name'], 'cod') !== false;
                         ?>
-                            <div class="form-check payment-method-item mb-3<?= $isPaypal ? ' payment-method-selected' : '' ?>"<?= !$isPaypal ? ' style="display:none;"' : '' ?>>
+                            <!-- *** SỬA 1/3: Hiện cả PayPal lẫn COD, ẩn các phương thức còn lại.
+                                 GitHub gốc: ẩn tất cả trừ PayPal bằng style="display:none;", PayPal checked mặc định, data-type chỉ có 'paypal'/'standard'.
+                                 Sau khi sửa: chỉ render PayPal và COD (continue bỏ qua phương thức khác),
+                                 COD checked mặc định, data-type='cod' để togglePaymentButtons() nhận dạng đúng. -->
+                            <?php if (!$isPaypal && !$isCod) continue; ?>
+                            <div class="form-check payment-method-item mb-3<?= $isCod ? ' payment-method-selected' : '' ?>">
                                 <input class="form-check-input" type="radio" name="paymentMethod"
                                     id="payment-<?= $method['PaymentMethodID'] ?>"
                                     value="<?= $method['PaymentMethodID'] ?>"
-                                    data-type="<?= $isPaypal ? 'paypal' : 'standard' ?>"
-                                    <?= $isPaypal ? 'checked' : '' ?>>
+                                    data-type="<?= $isPaypal ? 'paypal' : 'cod' ?>"
+                                    <?= $isCod ? 'checked' : '' ?>>
                                 <label class="form-check-label d-flex align-items-center"
                                     for="payment-<?= $method['PaymentMethodID'] ?>">
                                     <?php if ($isPaypal): ?>
@@ -259,8 +264,19 @@
                         <span id="orderTotal" class="h5 text-danger">0 ₫</span>
                     </div>
                     <div class="d-grid gap-2">
-                        <!-- PayPal Smart Buttons -->
-                        <div id="paypal-button-container"></div>
+                        <!-- *** SỬA 2/3: Thêm nút COD và điều chỉnh PayPal container.
+                             GitHub gốc: chỉ có <div id="paypal-button-container"> hiện mặc định, không có nút COD.
+                             Sau khi sửa: thêm nút #placeOrderButton cho COD (hiện mặc định vì COD là checked mặc định),
+                             PayPal container có class d-none (ẩn mặc định).
+                             togglePaymentButtons() trong JS sẽ ẩn/hiện đúng theo lựa chọn radio. -->
+
+                        <!-- Nút đặt hàng COD — hiện mặc định vì COD là phương thức mặc định -->
+                        <button id="placeOrderButton" class="btn btn-danger btn-lg">
+                            <i class="fas fa-shopping-bag me-2"></i>Đặt hàng
+                        </button>
+
+                        <!-- PayPal Smart Buttons — ẩn mặc định, hiện khi chọn PayPal -->
+                        <div id="paypal-button-container" class="d-none"></div>
 
                         <a href="/cart" class="btn btn-outline-secondary">
                             <i class="fas fa-arrow-left me-2"></i>Quay lại giỏ hàng
@@ -282,6 +298,13 @@
         const checkoutForm = document.getElementById('checkoutForm');
         const errorAlert = document.getElementById('checkoutErrorAlert');
         const errorAlertMessage = document.getElementById('errorAlertMessage');
+
+        // *** SỬA 3/3: Thêm biến placeOrderButton cho nút COD.
+        //     GitHub gốc: không có biến này, không có logic COD.
+        //     Sau khi sửa: khai báo biến, thêm updatePlaceOrderButton(),
+        //     click handler gọi /process_checkout, và togglePaymentButtons()
+        //     để ẩn/hiện nút COD vs PayPal theo radio được chọn.
+        const placeOrderButton = document.getElementById('placeOrderButton');
 
         // Function to sync localStorage cart to session — trả về Promise
         function syncCartToSession() {
@@ -429,6 +452,18 @@
         // Trạng thái của ô promo: 'empty' | 'valid' | 'invalid'
         window.promoState = 'empty';
 
+        // *** SỬA 3/3 (tiếp): Disable nút COD khi promo chưa hợp lệ.
+        //     GitHub gốc: không có hàm này.
+        function updatePlaceOrderButton() {
+            if (window.promoState === 'invalid') {
+                placeOrderButton.disabled = true;
+                placeOrderButton.title = 'Mã khuyến mãi không hợp lệ. Vui lòng xóa hoặc nhập mã đúng.';
+            } else {
+                placeOrderButton.disabled = false;
+                placeOrderButton.title = '';
+            }
+        }
+
         // Khi người dùng thay đổi nội dung ô promo, reset trạng thái
         document.getElementById('promoCodeInput').addEventListener('input', function () {
             const val = this.value.trim();
@@ -446,6 +481,7 @@
                 document.getElementById('promoMessage').textContent = 'Nhấn "Áp dụng" để kiểm tra mã.';
                 applyCurrentPromo();
             }
+            updatePlaceOrderButton(); // *** SỬA 3/3
         });
 
         function applyCurrentPromo() {
@@ -507,11 +543,13 @@
                     msgEl.textContent = data.message;
                 }
                 applyCurrentPromo();
+                updatePlaceOrderButton(); // *** SỬA 3/3
             })
             .catch(() => {
                 window.promoState = 'invalid';
                 msgEl.className = 'form-text text-danger mt-1';
                 msgEl.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
+                updatePlaceOrderButton(); // *** SỬA 3/3
             })
             .finally(() => {
                 this.disabled = false;
@@ -626,6 +664,83 @@
                 window.location.href = `/my-account/order-history/order-detail?id=${orderId}`;
             });
         };
+
+        // *** SỬA 3/3 (tiếp): Click handler nút COD — gọi /process_checkout.
+        //     GitHub gốc: không có đoạn này.
+        // -----------------------------------------------------------------------
+        // Nút "Đặt hàng" — COD
+        // -----------------------------------------------------------------------
+        placeOrderButton.addEventListener('click', function () {
+            if (!window.validateCheckoutForm()) return;
+
+            const selectedPaymentMethod = document.querySelector('input[name="paymentMethod"]:checked');
+            const syncPromise = window.cartSyncPromise instanceof Promise
+                ? window.cartSyncPromise
+                : syncCartToSession();
+
+            placeOrderButton.disabled = true;
+            placeOrderButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Đang xử lý...';
+
+            syncPromise
+                .then(function () {
+                    const formData = window.buildCheckoutFormData(selectedPaymentMethod);
+                    return fetch('/process_checkout', {
+                        method: 'POST',
+                        body: formData
+                    });
+                })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('Network error');
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (data.success) {
+                        window.handleOrderSuccess(data.orderId);
+                    } else {
+                        Swal.fire({
+                            title: 'Đặt hàng thất bại',
+                            text: data.message || 'Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại sau.',
+                            icon: 'error',
+                            confirmButtonColor: '#e74c3c',
+                            confirmButtonText: 'Đóng'
+                        });
+                    }
+                })
+                .catch(function (error) {
+                    console.error('Checkout error:', error);
+                    Swal.fire({
+                        title: 'Lỗi kết nối',
+                        text: 'Có lỗi xảy ra khi kết nối đến máy chủ. Vui lòng thử lại sau.',
+                        icon: 'error',
+                        confirmButtonColor: '#e74c3c',
+                        confirmButtonText: 'Đóng'
+                    });
+                })
+                .finally(function () {
+                    placeOrderButton.disabled = false;
+                    placeOrderButton.innerHTML = '<i class="fas fa-shopping-bag me-2"></i>Đặt hàng';
+                });
+        });
+
+        // *** SỬA 3/3 (tiếp): Ẩn/hiện nút COD vs PayPal theo radio được chọn.
+        //     GitHub gốc: không có hàm này.
+        // -----------------------------------------------------------------------
+        // Ẩn/hiện nút tùy theo phương thức thanh toán được chọn
+        // -----------------------------------------------------------------------
+        function togglePaymentButtons() {
+            const selected = document.querySelector('input[name="paymentMethod"]:checked');
+            const isPayPal = selected && selected.dataset.type === 'paypal';
+
+            placeOrderButton.classList.toggle('d-none', isPayPal);
+            document.getElementById('paypal-button-container').classList.toggle('d-none', !isPayPal);
+        }
+
+        document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+            radio.addEventListener('change', togglePaymentButtons);
+        });
+
+        // Khởi tạo lần đầu — COD checked mặc định nên nút COD hiện, PayPal ẩn
+        togglePaymentButtons();
 
         // -----------------------------------------------------------------------
         // Form input — clear validation errors
@@ -868,6 +983,13 @@ require_once ROOT_PATH . '/config/paypal.php';
     .payment-method-item .form-check-label {
         cursor: pointer;
         font-weight: 500;
+    }
+
+    /* *** SỬA 3/3: Style cho nút COD khi bị disabled (promo chưa hợp lệ) */
+    #placeOrderButton:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        pointer-events: auto;
     }
 
     /* PayPal container */
