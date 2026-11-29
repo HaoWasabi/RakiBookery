@@ -14,26 +14,9 @@ on:
       - main
       - develop
       - 'feature/**'
-    paths:
-      - 'src/**'
-      - 'docker/**'
-      - 'Dockerfile'
-      - 'composer.json'
-      - 'composer.lock'
-      - 'tests/**'
-      - 'e2e/**'
-      - '.github/workflows/deploy.yml'
   pull_request:
     branches:
       - main
-    paths:
-      - 'src/**'
-      - 'docker/**'
-      - 'Dockerfile'
-      - 'composer.json'
-      - 'composer.lock'
-      - 'tests/**'
-      - 'e2e/**'
 
 permissions:
   id-token: write
