@@ -13,6 +13,7 @@ require_once "../app/controllers/BookController.php";
 require_once "../app/controllers/ClientController.php";
 require_once "../app/controllers/AdminController.php";
 require_once "../app/controllers/PayPalController.php";
+require_once "../app/controllers/ReviewController.php";
 
 $orderController = new OrderController();
 $promoController = new PromoController();
@@ -26,6 +27,7 @@ $authController = new AuthController();
 
 $clientController = new ClientController();
 $adminController = new AdminController();
+$reviewController = new ReviewController();
 
 // Parse the URL path
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -77,6 +79,10 @@ elseif ($_SERVER["REQUEST_URI"] === "/process_checkout") {
     $orderController->updateStatus();
 } elseif ($requestUri === "/api/orders/update-details") {
     $orderController->updateOrderDetails();
+}
+// Review routes
+elseif ($requestUri === "/api/reviews/submit") {
+    $reviewController->submit();
 }
 // PayPal routes
 elseif ($requestUri === "/paypal/create-order" && $_SERVER['REQUEST_METHOD'] === 'POST') {
