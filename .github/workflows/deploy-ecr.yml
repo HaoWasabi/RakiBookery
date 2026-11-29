@@ -13,6 +13,10 @@ env:
   ECS_TASK_DEFINITION: rakibookery-prod-app       # Tên Task Definition family
   CONTAINER_NAME: app                         # Tên container trong Task Definition
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   build-and-push:
     name: Build & Push Image
@@ -25,12 +29,11 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v4
 
-    # 2. Cấu hình credentials kết nối tới AWS
+    # 2. Cấu hình credentials kết nối tới AWS (OIDC)
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        role-to-assume: arn:aws:iam::REDACTED_ACCOUNT_ID:role/github-rakibookery-deploy
         aws-region: ${{ env.AWS_REGION }}
 
     # 3. Đăng nhập vào Amazon ECR
@@ -72,12 +75,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    # 1. Cấu hình credentials AWS
+    # 1. Cấu hình credentials AWS (OIDC)
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        role-to-assume: arn:aws:iam::REDACTED_ACCOUNT_ID:role/github-rakibookery-deploy
         aws-region: ${{ env.AWS_REGION }}
 
     # 2. Lấy task definition hiện tại từ ECS
