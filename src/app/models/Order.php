@@ -41,64 +41,6 @@ class Order
         }
     }
 
-    /**
-     * Cập nhật thông tin người nhận riêng cho một đơn hàng.
-     * Không cập nhật bảng user để tránh làm thay đổi hồ sơ khách hàng và các đơn khác.
-     * Địa chỉ mới được tạo riêng rồi gán vào đơn hàng.
-     */
-    public function updateOrderCustomerAndAddress($orderId, array $data)
-    {
-        try {
-            $this->conn->beginTransaction();
-
-            // Khóa dòng đơn hàng và kiểm tra trạng thái ngay trong transaction.
-            $stmt = $this->conn->prepare("SELECT Status FROM `order` WHERE OrderID = ? FOR UPDATE");
-            $stmt->execute([(int)$orderId]);
-            $order = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$order || !in_array($order['Status'], ['pending', 'confirmed'], true)) {
-                $this->conn->rollBack();
-                return false;
-            }
-
-            $stmt = $this->conn->prepare(
-                "INSERT INTO address (Address, City, District, Ward) VALUES (?, ?, ?, ?)"
-            );
-            $stmt->execute([
-                $data['address'],
-                $data['city'],
-                $data['district'],
-                $data['ward']
-            ]);
-            $addressId = (int)$this->conn->lastInsertId();
-
-            $stmt = $this->conn->prepare(
-                "UPDATE `order`
-                 SET RecipientName = ?, RecipientPhone = ?, AddressID = ?
-                 WHERE OrderID = ? AND Status IN ('pending', 'confirmed')"
-            );
-            $stmt->execute([
-                $data['customerName'],
-                $data['phone'],
-                $addressId,
-                (int)$orderId
-            ]);
-
-            if ($stmt->rowCount() < 1) {
-                throw new RuntimeException('Đơn hàng đã thay đổi trạng thái hoặc không còn tồn tại.');
-            }
-
-            $this->conn->commit();
-            return true;
-        } catch (Throwable $e) {
-            if ($this->conn->inTransaction()) {
-                $this->conn->rollBack();
-            }
-            error_log('Lỗi cập nhật thông tin đơn hàng #' . (int)$orderId . ': ' . $e->getMessage());
-            return false;
-        }
-    }
-
     // 2. Hàm cập nhật trạng thái đơn hàng
     public function updateOrderStatus($orderId, $newStatus, $userId = null)
     {
@@ -365,10 +307,7 @@ class Order
             $sql = "
                     SELECT 
                         o.OrderID, o.OrderDate, o.Status, o.TotalAmount, o.OriginalAmount,
-                        u.UserID,
-                        COALESCE(NULLIF(o.RecipientName, ''), u.Name) AS UserName,
-                        u.Email,
-                        COALESCE(NULLIF(o.RecipientPhone, ''), u.Phone) AS Phone,
+                        u.UserID, u.Name AS UserName, u.Email, u.Phone,
                         a.Address, a.City, a.District, a.Ward,
                         pm.Name AS PaymentMethod,
                         p.PromoID, p.Name AS PromoName, p.Discounted AS PromoDiscounted
@@ -396,14 +335,31 @@ class Order
                 return null; // Không tìm thấy đơn hàng
             }
 
-            // Lấy danh sách sản phẩm trong đơn hàng
+            // Lấy sản phẩm và đánh giá đã lưu của chính chủ đơn hàng.
+            // LEFT JOIN giúp sách chưa được đánh giá vẫn xuất hiện bình thường.
             $stmt = $this->conn->prepare("
-                SELECT 
-                    od.ProductID, b.Name AS ProductName, b.Author, b.ImageURL,
-                    od.Quantity, od.Price , c.Name AS Category
+                SELECT
+                    od.ProductID,
+                    b.Name AS ProductName,
+                    b.Author,
+                    b.ImageURL,
+                    od.Quantity,
+                    od.Price,
+                    c.Name AS Category,
+                    br.ReviewID,
+                    br.Rating AS ReviewRating,
+                    br.Comment AS ReviewComment
                 FROM orderdetail od
-                JOIN book b ON od.ProductID = b.BookID
-                JOIN category c ON b.CategoryID = c.CategoryID
+                INNER JOIN `order` o
+                    ON o.OrderID = od.OrderID
+                INNER JOIN book b
+                    ON od.ProductID = b.BookID
+                INNER JOIN category c
+                    ON b.CategoryID = c.CategoryID
+                LEFT JOIN book_reviews br
+                    ON br.OrderID = od.OrderID
+                    AND br.BookID = od.ProductID
+                    AND br.UserID = o.UserID
                 WHERE od.OrderID = ?
             ");
             $stmt->execute([$orderId]);

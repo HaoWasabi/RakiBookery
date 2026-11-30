@@ -516,7 +516,7 @@
         }
 
 
-        // Submit or update book reviews
+        // Submit a book review once
         document.querySelectorAll('.book-review-form').forEach(form => {
             const stars = form.querySelectorAll('.review-star');
             const ratingInput = form.querySelector('input[name="rating"]');

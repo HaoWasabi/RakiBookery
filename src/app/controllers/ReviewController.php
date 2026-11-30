@@ -101,6 +101,15 @@ class ReviewController extends BaseController
             ]);
         } catch (PDOException $e) {
             error_log('Review submit error: ' . $e->getMessage());
+
+            // UNIQUE KEY (UserID, OrderID, BookID) prevents a second review.
+            if ($e->getCode() === '23000') {
+                $this->responseJson([
+                    'success' => false,
+                    'message' => 'Bạn đã đánh giá cuốn sách này rồi. Mỗi sách chỉ được đánh giá một lần trong mỗi đơn hàng.'
+                ], 409);
+            }
+
             $this->responseJson([
                 'success' => false,
                 'message' => 'Đã xảy ra lỗi khi xử lý đánh giá.'
