@@ -127,29 +127,31 @@
                 // Create custom FormData to include disabled fields
                 const formData = new FormData();
 
-                // Add all form fields including disabled ones and trim text fields
-                // *** SỬA: bỏ qua checkbox không được check để ExtraCategoryIDs[]
-                //     chỉ chứa các thể loại thực sự được chọn, không phải toàn bộ danh sách ***
+                // Build FormData từ tất cả field kể cả disabled
                 formFields.forEach(field => {
                     if (!field.name) return;
 
+                    // select[multiple]: append từng option được chọn
+                    if (field.tagName.toLowerCase() === 'select' && field.multiple) {
+                        Array.from(field.selectedOptions).forEach(opt => {
+                            formData.append(field.name, opt.value);
+                        });
+                        return;
+                    }
+
                     // Checkbox: chỉ append khi được check
                     if (field.type === 'checkbox') {
-                        if (field.checked) {
-                            formData.append(field.name, field.value);
-                        }
+                        if (field.checked) formData.append(field.name, field.value);
                         return;
                     }
 
                     // Radio: chỉ append khi được chọn
                     if (field.type === 'radio') {
-                        if (field.checked) {
-                            formData.append(field.name, field.value);
-                        }
+                        if (field.checked) formData.append(field.name, field.value);
                         return;
                     }
 
-                    // Text / textarea: trim khoảng trắng
+                    // Text / textarea: trim
                     if (field.type === 'text' || field.tagName.toLowerCase() === 'textarea') {
                         formData.append(field.name, field.value.trim());
                         return;

@@ -74,49 +74,41 @@
             </div>
         </div>
 
-        <!-- THÊM MỚI: Thể loại bổ sung (nhiều thể loại)
-             $extraCategoryIds được inject từ AdminController:
-               addProduct()  → []
-               viewProduct() → array_column(getExtraCategories($id), 'CategoryID')
-             Checkbox ẩn thể loại trùng với thể loại chính; JS đồng bộ khi admin đổi dropdown. -->
+        <!-- Thể loại phụ: dạng list select multiple, giống thể loại chính -->
         <div class="row">
-            <div class="col-md-12">
+            <div class="col-md-6">
                 <div class="mb-3">
-                    <label class="form-label">
-                        Thể loại bổ sung
-                        <span class="text-muted small">(có thể chọn nhiều)</span>
+                    <label for="extra-categories" class="form-label">
+                        Thể loại phụ
+                        <span class="text-muted small">(giữ Ctrl/Cmd để chọn nhiều)</span>
                     </label>
-                    <div class="border rounded p-3 bg-light" id="extra-category-container">
-                        <?php
-                        $extraCategoryIds = $extraCategoryIds ?? [];
-                        $primaryCatId     = (int) ($book['CategoryID'] ?? 0);
+                    <?php
+                    $extraCategoryIds = $extraCategoryIds ?? [];
+                    $extraCategoryIds = array_map('intval', $extraCategoryIds);
+                    $primaryCatId     = (int) ($book['CategoryID'] ?? 0);
+                    ?>
+                    <select class="form-select"
+                            id="extra-categories"
+                            name="ExtraCategoryIDs[]"
+                            multiple
+                            size="<?= min(count($categories), 5) ?>">
+                        <?php foreach ($categories as $cat):
+                            $catId    = (int) $cat['CategoryID'];
+                            // Bỏ qua thể loại chính trong list thể loại phụ
+                            if ($catId === $primaryCatId) continue;
+                            $selected = in_array($catId, $extraCategoryIds, true) ? 'selected' : '';
                         ?>
-                        <div class="row row-cols-2 row-cols-md-3 g-2">
-                            <?php foreach ($categories as $cat):
-                                $catId     = (int) $cat['CategoryID'];
-                                $isMain    = ($catId === $primaryCatId);
-                                $isChecked = in_array($catId, array_map('intval', $extraCategoryIds), true);
-                            ?>
-                                <div class="col extra-cat-item" data-cat-id="<?= $catId ?>"
-                                    <?= $isMain ? 'style="display:none;"' : '' ?>>
-                                    <div class="form-check">
-                                        <input class="form-check-input extra-category-checkbox"
-                                            type="checkbox"
-                                            name="ExtraCategoryIDs[]"
-                                            id="extra-cat-<?= $catId ?>"
-                                            value="<?= $catId ?>"
-                                            <?= $isChecked ? 'checked' : '' ?>>
-                                        <label class="form-check-label" for="extra-cat-<?= $catId ?>">
-                                            <?= htmlspecialchars($cat['Name']) ?>
-                                        </label>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                        <div class="mt-2 text-muted small">
-                            <i class="fas fa-info-circle me-1"></i>
-                            Thể loại chính đã chọn ở trên sẽ không xuất hiện trong danh sách này.
-                        </div>
+                            <option value="<?= $catId ?>"
+                                    class="extra-cat-option"
+                                    data-cat-id="<?= $catId ?>"
+                                    <?= $selected ?>>
+                                <?= htmlspecialchars($cat['Name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-text text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Thể loại chính không xuất hiện ở đây. Giữ Ctrl (Windows) hoặc Cmd (Mac) để chọn nhiều.
                     </div>
                 </div>
             </div>
@@ -392,28 +384,27 @@
         });
     <?php endif; ?>
 
-    // THÊM MỚI: Khi thay đổi thể loại chính → ẩn thể loại đó khỏi checkbox bổ sung
-    // và bỏ check nếu đang được check để tránh trùng lặp
+    // Khi thay đổi thể loại chính → ẩn/xóa thể loại đó khỏi list thể loại phụ
+    // và bỏ chọn nếu đang được chọn để tránh trùng lặp
     (function () {
-        var categorySelect = document.getElementById('category');
-        if (!categorySelect) return;
+        var categorySelect      = document.getElementById('category');
+        var extraCategorySelect = document.getElementById('extra-categories');
+        if (!categorySelect || !extraCategorySelect) return;
 
         function syncExtraCategories() {
             var mainId = parseInt(categorySelect.value) || 0;
-            document.querySelectorAll('.extra-cat-item').forEach(function (item) {
-                var catId    = parseInt(item.dataset.catId);
-                var checkbox = item.querySelector('.extra-category-checkbox');
+            Array.from(extraCategorySelect.options).forEach(function (opt) {
+                var catId = parseInt(opt.dataset.catId);
                 if (catId === mainId) {
-                    item.style.display = 'none';
-                    if (checkbox) checkbox.checked = false;
+                    opt.style.display = 'none';
+                    opt.selected      = false;
                 } else {
-                    item.style.display = '';
+                    opt.style.display = '';
                 }
             });
         }
 
         categorySelect.addEventListener('change', syncExtraCategories);
-        // Chạy ngay lúc load để đồng bộ trạng thái ban đầu
         document.addEventListener('DOMContentLoaded', syncExtraCategories);
     })();
 </script>
