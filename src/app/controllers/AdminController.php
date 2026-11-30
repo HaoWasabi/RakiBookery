@@ -117,6 +117,9 @@ class AdminController extends BaseController
         $this->data['categories'] =
             $this->categoryModel->getAll();
 
+        // THÊM MỚI: Trang thêm mới chưa có thể loại bổ sung nào
+        $this->data['extraCategoryIds'] = [];
+
         $this->renderView(
             'add-product',
             'Thêm sản phẩm mới',
@@ -143,6 +146,10 @@ class AdminController extends BaseController
 
         $this->data['categories'] =
             $this->categoryModel->getAll();
+
+        // THÊM MỚI: Lấy danh sách CategoryID bổ sung để pre-check checkbox trong form
+        $extraCategories = $this->bookModel->getExtraCategories($id);
+        $this->data['extraCategoryIds'] = array_column($extraCategories, 'CategoryID');
 
         $this->renderView(
             'edit-product',

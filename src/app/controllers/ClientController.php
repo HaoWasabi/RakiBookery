@@ -56,6 +56,11 @@ class ClientController extends BaseController
             return;
         }
 
+        // THÊM MỚI: Lấy danh sách thể loại bổ sung để hiển thị trên trang chi tiết sách
+        $bookId = (int) $this->data['book']['BookID'];
+        $bookModel = new Book();
+        $this->data['bookExtraCategories'] = $bookModel->getExtraCategories($bookId);
+
         $this->renderView(
             'product-detail',
             'Sách ' . $this->data['book']['Name'],

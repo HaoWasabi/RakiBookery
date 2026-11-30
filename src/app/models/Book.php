@@ -407,4 +407,62 @@ class Book
             return false;
         }
     }
+
+
+  // -----------------------------------------------------------------------
+    // Lấy danh sách thể loại BỔ SUNG của 1 sách từ bảng book_category.
+    // Trả về mảng [['CategoryID' => x, 'Name' => '...'], ...]
+    // Không bao gồm thể loại chính đang lưu trong cột CategoryID của bảng book.
+    // -----------------------------------------------------------------------
+    public function getExtraCategories(int $bookId): array
+    {
+        try {
+            $stmt = $this->conn->prepare("
+                SELECT bc.CategoryID, c.Name
+                FROM book_category bc
+                JOIN category c ON bc.CategoryID = c.CategoryID
+                WHERE bc.BookID = ?
+                ORDER BY c.Name
+            ");
+            $stmt->execute([$bookId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Lỗi lấy thể loại bổ sung BookID={$bookId}: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Lưu danh sách thể loại BỔ SUNG cho 1 sách vào bảng book_category.
+    // Xóa toàn bộ bản ghi cũ của sách đó trước khi insert lại.
+    // $categoryIds: mảng int các CategoryID cần lưu (rỗng = xóa hết).
+    // -----------------------------------------------------------------------
+    public function setExtraCategories(int $bookId, array $categoryIds): bool
+    {
+        try {
+            // Xóa tất cả thể loại bổ sung cũ của sách này
+            $stmt = $this->conn->prepare("DELETE FROM book_category WHERE BookID = ?");
+            $stmt->execute([$bookId]);
+
+            if (empty($categoryIds)) {
+                return true;
+            }
+
+            $insertStmt = $this->conn->prepare(
+                "INSERT IGNORE INTO book_category (BookID, CategoryID) VALUES (?, ?)"
+            );
+
+            foreach ($categoryIds as $catId) {
+                $catId = (int) $catId;
+                if ($catId > 0) {
+                    $insertStmt->execute([$bookId, $catId]);
+                }
+            }
+
+            return true;
+        } catch (PDOException $e) {
+            error_log("Lỗi lưu thể loại bổ sung BookID={$bookId}: " . $e->getMessage());
+            return false;
+        }
+    }
 }

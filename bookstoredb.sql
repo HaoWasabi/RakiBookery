@@ -450,3 +450,17 @@ CREATE TABLE IF NOT EXISTS `book_reviews` (
 ALTER TABLE `order`
     ADD COLUMN `RecipientName` varchar(100) DEFAULT NULL AFTER `UserID`,
     ADD COLUMN `RecipientPhone` varchar(20) DEFAULT NULL AFTER `RecipientName`;
+
+
+-- ============================================================
+-- Migration: Thêm bảng book_category (nhiều thể loại cho 1 sách)
+-- Cột CategoryID trên bảng book giữ nguyên — không ảnh hưởng dữ liệu cũ.
+-- Bảng này chỉ lưu thể loại BỔ SUNG ngoài thể loại chính.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `book_category` (
+  `BookID`     INT NOT NULL,
+  `CategoryID` INT NOT NULL,
+  PRIMARY KEY (`BookID`, `CategoryID`),
+  CONSTRAINT `bc_ibfk_1` FOREIGN KEY (`BookID`)     REFERENCES `book`     (`BookID`)     ON DELETE CASCADE,
+  CONSTRAINT `bc_ibfk_2` FOREIGN KEY (`CategoryID`) REFERENCES `category` (`CategoryID`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

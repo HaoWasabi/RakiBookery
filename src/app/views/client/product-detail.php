@@ -41,7 +41,13 @@
                         <?php if (isset($book['Category']) && $book['Category']): ?>
                             <div class="mb-2">
                                 <span class="text-muted">Thể loại:</span>
-                                <span class="book-category"><?= $book['Category'] ?></span>
+                                <!-- THÊM MỚI: Hiển thị thể loại chính + tất cả thể loại bổ sung -->
+                                <span class="book-category"><?= htmlspecialchars($book['Category']) ?></span>
+                                <?php if (!empty($bookExtraCategories)): ?>
+                                    <?php foreach ($bookExtraCategories as $extraCat): ?>
+                                        <span class="book-category ms-1"><?= htmlspecialchars($extraCat['Name']) ?></span>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                         <?php if (isset($book['ReleaseDate']) && $book['ReleaseDate']): ?>
@@ -148,7 +154,15 @@
                                 <?php if (isset($book['Category']) && $book['Category']): ?>
                                     <tr>
                                         <th>Thể loại:</th>
-                                        <td><?= $book['Category'] ?></td>
+                                        <td>
+                                            <!-- THÊM MỚI: Hiển thị thể loại chính + thể loại bổ sung, cách nhau bằng dấu phẩy -->
+                                            <?= htmlspecialchars($book['Category']) ?>
+                                            <?php if (!empty($bookExtraCategories)): ?>
+                                                <?php foreach ($bookExtraCategories as $extraCat): ?>
+                                                    , <?= htmlspecialchars($extraCat['Name']) ?>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </td>
                                     </tr>
                                 <?php endif; ?>
                                 <?php if (isset($book['Publisher']) && $book['Publisher']): ?>

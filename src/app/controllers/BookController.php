@@ -201,6 +201,12 @@ class BookController extends BaseController
 
         $productData['ImageURL'] = $imageURL;
 
+        // THÊM MỚI: Lấy mảng thể loại bổ sung từ form (name="ExtraCategoryIDs[]")
+        // Form gửi multipart nên dùng $_POST trực tiếp
+        $extraCategoryIds = isset($_POST['ExtraCategoryIDs'])
+            ? array_map('intval', (array) $_POST['ExtraCategoryIDs'])
+            : [];
+
         $result = $this->bookModel->addBook($productData);
 
         if ($result) {
@@ -218,6 +224,10 @@ class BookController extends BaseController
                     $imageURL = $finalUrl;
                 }
             }
+
+            // THÊM MỚI: Lưu thể loại bổ sung vào bảng book_category
+            $this->bookModel->setExtraCategories($newBookId, $extraCategoryIds);
+
             $this->responseJson([
                 'success' => true,
                 'message' => 'Thêm sản phẩm thành công',
@@ -266,9 +276,18 @@ class BookController extends BaseController
             $productData['ImageURL'] = '/img/img-not-available.png';
         }
 
-        $result = $this->bookModel->updateBook($productData['id'], $productData);
+        // THÊM MỚI: Lấy mảng thể loại bổ sung từ form (name="ExtraCategoryIDs[]")
+        $extraCategoryIds = isset($_POST['ExtraCategoryIDs'])
+            ? array_map('intval', (array) $_POST['ExtraCategoryIDs'])
+            : [];
+
+        $bookId = (int) $productData['id'];
+        $result = $this->bookModel->updateBook($bookId, $productData);
 
         if ($result) {
+            // THÊM MỚI: Cập nhật thể loại bổ sung — xóa cũ, insert lại
+            $this->bookModel->setExtraCategories($bookId, $extraCategoryIds);
+
             $this->responseJson([
                 'success' => true,
                 'message' => 'Cập nhật sản phẩm thành công',
@@ -282,6 +301,7 @@ class BookController extends BaseController
         }
 
     }
+
     public function deleteProduct()
     {
         $this->requireAdmin();

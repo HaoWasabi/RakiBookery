@@ -45,7 +45,8 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="mb-3">
-                    <label for="category" class="form-label">Thể loại <span class="text-danger">*</span></label>
+                    <!-- THÊM MỚI: Đổi label thành "Thể loại chính" để phân biệt với thể loại bổ sung -->
+                    <label for="category" class="form-label">Thể loại chính <span class="text-danger">*</span></label>
                     <select class="form-select" id="category" name="CategoryID" required
                         oninvalid="this.setCustomValidity('Vui lòng chọn thể loại')"
                         oninput="this.setCustomValidity('')" value="<?= $book['CategoryID'] ?? '' ?>">
@@ -68,6 +69,54 @@
                             value="<?= isset($book['Price']) ? (float) str_replace(',', '', $book['Price']) : '' ?>">
                         <!-- <span class="input-group-text">VNĐ</span> -->
                         <span class="input-group-text">₫</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- THÊM MỚI: Thể loại bổ sung (nhiều thể loại)
+             $extraCategoryIds được inject từ AdminController:
+               addProduct()  → []
+               viewProduct() → array_column(getExtraCategories($id), 'CategoryID')
+             Checkbox ẩn thể loại trùng với thể loại chính; JS đồng bộ khi admin đổi dropdown. -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="mb-3">
+                    <label class="form-label">
+                        Thể loại bổ sung
+                        <span class="text-muted small">(có thể chọn nhiều)</span>
+                    </label>
+                    <div class="border rounded p-3 bg-light" id="extra-category-container">
+                        <?php
+                        $extraCategoryIds = $extraCategoryIds ?? [];
+                        $primaryCatId     = (int) ($book['CategoryID'] ?? 0);
+                        ?>
+                        <div class="row row-cols-2 row-cols-md-3 g-2">
+                            <?php foreach ($categories as $cat):
+                                $catId     = (int) $cat['CategoryID'];
+                                $isMain    = ($catId === $primaryCatId);
+                                $isChecked = in_array($catId, array_map('intval', $extraCategoryIds), true);
+                            ?>
+                                <div class="col extra-cat-item" data-cat-id="<?= $catId ?>"
+                                    <?= $isMain ? 'style="display:none;"' : '' ?>>
+                                    <div class="form-check">
+                                        <input class="form-check-input extra-category-checkbox"
+                                            type="checkbox"
+                                            name="ExtraCategoryIDs[]"
+                                            id="extra-cat-<?= $catId ?>"
+                                            value="<?= $catId ?>"
+                                            <?= $isChecked ? 'checked' : '' ?>>
+                                        <label class="form-check-label" for="extra-cat-<?= $catId ?>">
+                                            <?= htmlspecialchars($cat['Name']) ?>
+                                        </label>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="mt-2 text-muted small">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Thể loại chính đã chọn ở trên sẽ không xuất hiện trong danh sách này.
+                        </div>
                     </div>
                 </div>
             </div>
@@ -342,4 +391,29 @@
             });
         });
     <?php endif; ?>
+
+    // THÊM MỚI: Khi thay đổi thể loại chính → ẩn thể loại đó khỏi checkbox bổ sung
+    // và bỏ check nếu đang được check để tránh trùng lặp
+    (function () {
+        var categorySelect = document.getElementById('category');
+        if (!categorySelect) return;
+
+        function syncExtraCategories() {
+            var mainId = parseInt(categorySelect.value) || 0;
+            document.querySelectorAll('.extra-cat-item').forEach(function (item) {
+                var catId    = parseInt(item.dataset.catId);
+                var checkbox = item.querySelector('.extra-category-checkbox');
+                if (catId === mainId) {
+                    item.style.display = 'none';
+                    if (checkbox) checkbox.checked = false;
+                } else {
+                    item.style.display = '';
+                }
+            });
+        }
+
+        categorySelect.addEventListener('change', syncExtraCategories);
+        // Chạy ngay lúc load để đồng bộ trạng thái ban đầu
+        document.addEventListener('DOMContentLoaded', syncExtraCategories);
+    })();
 </script>
