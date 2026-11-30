@@ -14,22 +14,32 @@ on:
       - main
       - develop
       - 'feature/**'
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'Dockerfile'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/deploy.yml'
   pull_request:
     branches:
       - main
+    paths:
+      - 'src/**'
+      - 'tests/**'
 
 permissions:
   id-token: write
   contents: read
 
 env:
-  AWS_REGION: ${{ vars.AWS_REGION }}
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
   ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
   ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
-  ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
-  ECS_SERVICE: ${{ vars.ECS_SERVICE }}
-  ECS_TASK_DEFINITION: ${{ vars.ECS_TASK_DEFINITION }}
-  CONTAINER_NAME: ${{ vars.CONTAINER_NAME }}
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'RakiBookery-cluster' }}
+  ECS_SERVICE: ${{ vars.ECS_SERVICE || 'svc-rakibookery' }}
+  ECS_TASK_DEFINITION: ${{ vars.ECS_TASK_DEFINITION || 'rakibookery-task' }}
+  CONTAINER_NAME: ${{ vars.CONTAINER_NAME || 'app' }}
   APP_URL: ${{ vars.APP_URL }}
 
 jobs:
@@ -159,7 +169,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::REDACTED_ACCOUNT_ID:role/github-rakibookery-deploy
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to Amazon ECR
@@ -208,7 +218,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::REDACTED_ACCOUNT_ID:role/github-rakibookery-deploy
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Download current task definition
@@ -232,7 +242,7 @@ jobs:
           task-definition: ${{ steps.task-def.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
-          wait-for-service-stability: false
+          wait-for-service-stability: true
 
   # ─────────────────────────────────────────────
   # Job 5: Post-Deploy Smoke Tests
@@ -243,12 +253,8 @@ jobs:
     needs: [deploy]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    continue-on-error: true
 
     steps:
-      - name: Wait for service to stabilize
-        run: sleep 20
-
       - name: Health check - Homepage
         run: |
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "${{ env.APP_URL }}/")
