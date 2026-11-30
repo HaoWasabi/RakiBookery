@@ -114,20 +114,30 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [ -f composer.json ]; then
-            composer install --prefer-dist --no-progress --no-interaction
-          fi
+          # Dùng update thay vì install vì composer.lock chưa có entry PHPUnit
+          # (chưa chạy composer install local). Sau khi chạy local 1 lần và
+          # commit composer.lock mới thì đổi lại thành install.
+          composer update --prefer-dist --no-progress --no-interaction
 
       - name: Run PHPUnit
         env:
           APP_ENV: testing
-          # Thêm các biến môi trường test nếu cần
         run: |
-          if [ -f vendor/bin/phpunit ]; then
-            vendor/bin/phpunit --colors=always --testdox
-          else
-            echo "PHPUnit not found – skipping unit tests"
+          # CI phải fail nếu PHPUnit không tồn tại — không được bỏ qua.
+          if [ ! -f vendor/bin/phpunit ]; then
+            echo "❌ PHPUnit binary not found. Add phpunit/phpunit to require-dev in composer.json."
+            exit 1
           fi
+
+          # CI phải fail nếu không tìm thấy file test nào.
+          TEST_COUNT=$(find tests -name "*Test.php" 2>/dev/null | wc -l)
+          if [ "$TEST_COUNT" -eq 0 ]; then
+            echo "❌ No test files found under tests/. Add unit/integration tests before merging."
+            exit 1
+          fi
+
+          echo "✅ Found ${TEST_COUNT} test file(s). Running PHPUnit..."
+          vendor/bin/phpunit --colors=always --testdox
 
 
 
