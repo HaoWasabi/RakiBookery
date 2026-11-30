@@ -234,7 +234,9 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <?php require __DIR__ . '/review-form.php'; ?>
+                                        <?php if (($order['Status'] ?? '') !== 'canceled'): ?>
+                                            <?php require __DIR__ . '/review-form.php'; ?>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
