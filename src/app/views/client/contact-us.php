@@ -250,32 +250,12 @@
                             <div class="accordion-body">
                                 Ngoài thanh toán khi nhận hàng (COD), RakiBookery còn hỗ trợ các phương thức thanh toán
                                 sau: Thẻ tín dụng/ghi nợ (Visa, MasterCard, JCB), Chuyển khoản ngân hàng, Ví điện tử
-                                (MoMo, ZaloPay, VNPay), và Thanh toán qua các ứng dụng ngân hàng. Chúng tôi luôn cập
+                                Paypal, và Thanh toán qua các ứng dụng ngân hàng. Chúng tôi luôn cập
                                 nhật thêm các phương thức thanh toán mới để thuận tiện cho khách hàng.
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Newsletter Section -->
-<section class="newsletter-section py-3 bg-danger text-white">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-lg-8" data-aos="fade-right">
-                <h3 class="mb-1">Đăng ký nhận thông tin</h3>
-                <p class="mb-0">Hãy đăng ký để nhận thông tin về sách mới và ưu đãi từ RakiBookery.</p>
-            </div>
-            <div class="col-lg-4 mt-3 mt-lg-0" data-aos="fade-left">
-                <form class="newsletter-form d-flex">
-                    <input type="email" class="form-control me-2" placeholder="Nhập email của bạn" required>
-                    <button type="submit" class="btn btn-light">
-                        <i class="fas fa-paper-plane me-1"></i> Đăng ký
-                    </button>
-                </form>
             </div>
         </div>
     </div>
