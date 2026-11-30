@@ -1,26 +1,11 @@
 <!-- Order Detail View -->
 <div class="container-fluid px-4">
 
-<?php $canEditOrder = in_array($order['Status'] ?? '', ['pending', 'confirmed'], true); ?>
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3">Chi tiết đơn hàng #<?= (int)$order['OrderID'] ?></h1>
-    <div class="d-flex gap-2">
-        <?php if ($canEditOrder): ?>
-            <button type="button" class="btn btn-primary" id="edit-order-btn">
-                <i class="fas fa-edit me-2"></i>Chỉnh sửa
-            </button>
-            <button type="button" class="btn btn-secondary" id="cancel-order-edit-btn" style="display:none;">
-                <i class="fas fa-times me-2"></i>Hủy
-            </button>
-            <button type="button" class="btn btn-success" id="save-order-btn" style="display:none;">
-                <span class="spinner-border spinner-border-sm me-2 d-none" id="order-save-spinner" role="status" aria-hidden="true"></span>
-                <i class="fas fa-save me-2" id="order-save-icon"></i>Cập nhật
-            </button>
-        <?php endif; ?>
-        <a href="/admin/orders" class="btn btn-secondary">
-            <i class="fas fa-arrow-left me-2"></i>Quay lại
-        </a>
-    </div>
+    <h1 class="h3">Chi tiết đơn hàng #<?= $order['OrderID'] ?></h1>
+    <a href="javascript:history.back()" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Quay lại
+    </a>
 </div>
 
 <?php
@@ -31,7 +16,7 @@ switch ($order['Status']) {
         $status_text = 'Chờ xác nhận'; $statusStage = 1;
         $badgeBg = '#fff3cd'; $badgeColor = '#856404'; break;
     case 'confirmed':
-        $status_text = 'Chờ giao'; $statusStage = 2;
+        $status_text = 'Đã xác nhận'; $statusStage = 2;
         $badgeBg = '#d1ecf1'; $badgeColor = '#0c5460'; break;
     case 'delivered_success':
         $status_text = 'Đã giao hàng'; $statusStage = 4;
@@ -117,22 +102,9 @@ $pct = min(($statusStage/3)*100, 100);
                     <h6 class="fw-semibold mb-3 pb-2 border-bottom">
                         <i class="fas fa-user me-2 text-secondary"></i>Thông tin khách hàng
                     </h6>
-                    <div class="mb-2">
-                        <label for="order-customer-name" class="form-label fw-semibold">Tên khách hàng</label>
-                        <input type="text" class="form-control order-edit-field" id="order-customer-name"
-                               value="<?= htmlspecialchars($order['UserName'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="100" required disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label for="order-customer-email" class="form-label fw-semibold">Email</label>
-                        <input type="email" class="form-control" id="order-customer-email"
-                               value="<?= htmlspecialchars($order['Email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" disabled readonly>
-                        <small class="text-muted">Email không thể chỉnh sửa tại trang này.</small>
-                    </div>
-                    <div class="mb-3">
-                        <label for="order-customer-phone" class="form-label fw-semibold">Số điện thoại</label>
-                        <input type="tel" class="form-control order-edit-field" id="order-customer-phone"
-                               value="<?= htmlspecialchars($order['Phone'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="20" required disabled>
-                    </div>
+                    <p class="mb-2"><strong>Tên:</strong> <?= htmlspecialchars($order['UserName']) ?></p>
+                    <p class="mb-2"><strong>Email:</strong> <?= htmlspecialchars($order['Email'] ?? 'Không có') ?></p>
+                    <p class="mb-3"><strong>Số điện thoại:</strong> <?= htmlspecialchars($order['Phone']) ?></p>
                     <a href="/admin/users/user-info?id=<?= $order['UserID'] ?>" class="btn btn-sm btn-outline-primary">
                         <i class="fas fa-external-link-alt me-1"></i>Xem hồ sơ
                     </a>
@@ -141,26 +113,10 @@ $pct = min(($statusStage/3)*100, 100);
                     <h6 class="fw-semibold mb-3 pb-2 border-bottom">
                         <i class="fas fa-map-marker-alt me-2 text-secondary"></i>Địa chỉ giao hàng
                     </h6>
-                    <div class="mb-2">
-                        <label for="order-address" class="form-label fw-semibold">Địa chỉ</label>
-                        <input type="text" class="form-control order-edit-field" id="order-address"
-                               value="<?= htmlspecialchars($order['Address'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="255" required disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label for="order-ward" class="form-label fw-semibold">Phường/Xã</label>
-                        <input type="text" class="form-control order-edit-field" id="order-ward"
-                               value="<?= htmlspecialchars($order['Ward'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="100" required disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label for="order-district" class="form-label fw-semibold">Quận/Huyện</label>
-                        <input type="text" class="form-control order-edit-field" id="order-district"
-                               value="<?= htmlspecialchars($order['District'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="100" required disabled>
-                    </div>
-                    <div class="mb-0">
-                        <label for="order-city" class="form-label fw-semibold">Tỉnh/Thành phố</label>
-                        <input type="text" class="form-control order-edit-field" id="order-city"
-                               value="<?= htmlspecialchars($order['City'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="100" required disabled>
-                    </div>
+                    <p class="mb-2"><strong>Địa chỉ:</strong> <?= htmlspecialchars($order['Address']) ?></p>
+                    <p class="mb-2"><strong>Phường/Xã:</strong> <?= htmlspecialchars($order['Ward']) ?></p>
+                    <p class="mb-2"><strong>Quận/Huyện:</strong> <?= htmlspecialchars($order['District']) ?></p>
+                    <p class="mb-0"><strong>Tỉnh/Thành phố:</strong> <?= htmlspecialchars($order['City']) ?></p>
                 </div>
             </div>
         </div>
@@ -239,7 +195,7 @@ $pct = min(($statusStage/3)*100, 100);
                     <?php foreach ($orderDetails as $i => $item): ?>
                     <tr>
                         <td><?= $i + 1 ?></td>
-                        <td><img src="<?= $item['ImageURL'] ?>" alt="" style="width:65px;height:85px;object-fit:cover;border-radius:4px;"></td>
+                        <td><img src="<?= s3_url($item['ImageURL'] ?? null) ?>" alt="" style="width:65px;height:85px;object-fit:cover;border-radius:4px;"></td>
                         <td>
                             <div class="fw-medium"><?= htmlspecialchars($item['ProductName']) ?></div>
                             <div class="text-secondary small">
@@ -257,6 +213,29 @@ $pct = min(($statusStage/3)*100, 100);
                             </a>
                         </td>
                     </tr>
+                    <?php if (!empty($item['ReviewID'])): ?>
+                    <tr class="table-warning">
+                        <td colspan="7" id="<?= $i === 0 ? 'order-reviews' : '' ?>">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <strong style="color:#8a6500;">
+                                    <i class="fas fa-star me-1"></i> Đánh giá của khách hàng
+                                </strong>
+                                <span class="badge" style="background:#FFCB56;color:#000;">
+                                    <?= (int) $item['ReviewRating'] ?>/5 sao
+                                </span>
+                            </div>
+                            <div class="mb-1" aria-label="<?= (int) $item['ReviewRating'] ?> trên 5 sao">
+                                <?php for ($star = 1; $star <= 5; $star++): ?>
+                                    <i class="fas fa-star" style="color:<?= $star <= (int) $item['ReviewRating'] ? '#FFCB56' : '#cbd0d5' ?>;"></i>
+                                <?php endfor; ?>
+                            </div>
+                            <div><?= nl2br(htmlspecialchars($item['ReviewComment'] ?? '', ENT_QUOTES, 'UTF-8')) ?></div>
+                            <?php if (!empty($item['ReviewCreatedAt'])): ?>
+                                <small class="text-muted">Gửi lúc: <?= htmlspecialchars($item['ReviewCreatedAt']) ?></small>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endif; ?>
                     <?php endforeach; ?>
                 </tbody>
             </table>
@@ -270,97 +249,6 @@ $pct = min(($statusStage/3)*100, 100);
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[title]').forEach(function(el) {
         new bootstrap.Tooltip(el);
-    });
-
-    const editBtn = document.getElementById('edit-order-btn');
-    if (!editBtn) return; // Đơn đã giao hoặc đã hủy: không có chức năng chỉnh sửa.
-
-    const cancelBtn = document.getElementById('cancel-order-edit-btn');
-    const saveBtn = document.getElementById('save-order-btn');
-    const spinner = document.getElementById('order-save-spinner');
-    const saveIcon = document.getElementById('order-save-icon');
-    const fields = Array.from(document.querySelectorAll('.order-edit-field'));
-    const initialValues = fields.map(field => field.value);
-    const orderId = <?= (int)$order['OrderID'] ?>;
-
-    function setEditMode(enabled) {
-        fields.forEach(field => {
-            field.disabled = !enabled;
-            field.classList.remove('is-invalid');
-        });
-        editBtn.style.display = enabled ? 'none' : '';
-        cancelBtn.style.display = enabled ? '' : 'none';
-        saveBtn.style.display = enabled ? '' : 'none';
-    }
-
-    editBtn.addEventListener('click', () => setEditMode(true));
-
-    cancelBtn.addEventListener('click', () => {
-        fields.forEach((field, index) => {
-            field.value = initialValues[index];
-            field.classList.remove('is-invalid');
-        });
-        setEditMode(false);
-    });
-
-    saveBtn.addEventListener('click', async function () {
-        let valid = true;
-        fields.forEach(field => {
-            const value = field.value.trim();
-            const isValid = value.length > 0 && field.checkValidity();
-            field.classList.toggle('is-invalid', !isValid);
-            if (!isValid) valid = false;
-        });
-        if (!valid) {
-            Swal.fire({ icon: 'warning', title: 'Dữ liệu chưa hợp lệ', text: 'Vui lòng kiểm tra và điền đầy đủ các trường bắt buộc.' });
-            return;
-        }
-
-        const confirmed = await Swal.fire({
-            title: 'Xác nhận cập nhật',
-            text: 'Bạn có chắc chắn muốn cập nhật thông tin khách hàng và địa chỉ giao hàng của đơn hàng này?',
-            icon: 'question', showCancelButton: true,
-            confirmButtonText: 'Cập nhật', cancelButtonText: 'Hủy',
-            confirmButtonColor: '#4e73df'
-        });
-        if (!confirmed.isConfirmed) return;
-
-        saveBtn.disabled = true;
-        spinner.classList.remove('d-none');
-        saveIcon.classList.add('d-none');
-
-        const payload = {
-            orderId,
-            customerName: document.getElementById('order-customer-name').value.trim(),
-            phone: document.getElementById('order-customer-phone').value.trim(),
-            address: document.getElementById('order-address').value.trim(),
-            ward: document.getElementById('order-ward').value.trim(),
-            district: document.getElementById('order-district').value.trim(),
-            city: document.getElementById('order-city').value.trim()
-        };
-
-        try {
-            const response = await fetch('/api/orders/update-details', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            const data = await response.json();
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || 'Không thể cập nhật đơn hàng.');
-            }
-
-            fields.forEach((field, index) => { initialValues[index] = field.value.trim(); });
-            setEditMode(false);
-            await Swal.fire({ icon: 'success', title: 'Cập nhật thành công', text: data.message || 'Thông tin đơn hàng đã được cập nhật.' });
-            window.location.reload();
-        } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Lỗi cập nhật', text: error.message || 'Đã xảy ra lỗi, vui lòng thử lại.' });
-        } finally {
-            saveBtn.disabled = false;
-            spinner.classList.add('d-none');
-            saveIcon.classList.remove('d-none');
-        }
     });
 });
 </script>

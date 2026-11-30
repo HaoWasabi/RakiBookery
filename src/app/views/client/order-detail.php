@@ -178,7 +178,9 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <?php require __DIR__ . '/review-form.php'; ?>
+                                        <?php if (($order['Status'] ?? '') !== 'canceled'): ?>
+                                            <?php require __DIR__ . '/review-form.php'; ?>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
 
@@ -516,7 +518,7 @@
         }
 
 
-        // Submit a book review once
+        // Submit or update book reviews
         document.querySelectorAll('.book-review-form').forEach(form => {
             const stars = form.querySelectorAll('.review-star');
             const ratingInput = form.querySelector('input[name="rating"]');

@@ -335,31 +335,14 @@ class Order
                 return null; // Không tìm thấy đơn hàng
             }
 
-            // Lấy sản phẩm và đánh giá đã lưu của chính chủ đơn hàng.
-            // LEFT JOIN giúp sách chưa được đánh giá vẫn xuất hiện bình thường.
+            // Lấy danh sách sản phẩm trong đơn hàng
             $stmt = $this->conn->prepare("
-                SELECT
-                    od.ProductID,
-                    b.Name AS ProductName,
-                    b.Author,
-                    b.ImageURL,
-                    od.Quantity,
-                    od.Price,
-                    c.Name AS Category,
-                    br.ReviewID,
-                    br.Rating AS ReviewRating,
-                    br.Comment AS ReviewComment
+                SELECT 
+                    od.ProductID, b.Name AS ProductName, b.Author, b.ImageURL,
+                    od.Quantity, od.Price , c.Name AS Category
                 FROM orderdetail od
-                INNER JOIN `order` o
-                    ON o.OrderID = od.OrderID
-                INNER JOIN book b
-                    ON od.ProductID = b.BookID
-                INNER JOIN category c
-                    ON b.CategoryID = c.CategoryID
-                LEFT JOIN book_reviews br
-                    ON br.OrderID = od.OrderID
-                    AND br.BookID = od.ProductID
-                    AND br.UserID = o.UserID
+                JOIN book b ON od.ProductID = b.BookID
+                JOIN category c ON b.CategoryID = c.CategoryID
                 WHERE od.OrderID = ?
             ");
             $stmt->execute([$orderId]);
@@ -614,7 +597,15 @@ class Order
     {
         try {
             $query = "
-            SELECT o.*, a.Address, a.City, a.District, a.Ward, u.Name, u.Email, u.Phone, pm.Name AS PaymentMethod
+            SELECT
+                o.*, a.Address, a.City, a.District, a.Ward,
+                u.Name, u.Email, u.Phone,
+                pm.Name AS PaymentMethod,
+                EXISTS (
+                    SELECT 1
+                    FROM book_reviews br
+                    WHERE br.OrderID = o.OrderID
+                ) AS HasReviews
             FROM `order` o
             JOIN address a ON o.AddressID = a.AddressID
             JOIN user u ON o.UserID = u.UserID
@@ -740,10 +731,17 @@ class Order
                     od.Quantity, 
                     od.Price,
                     (od.Quantity * od.Price) AS Subtotal,
-                    c.Name AS Category
+                    c.Name AS Category,
+                    br.ReviewID,
+                    br.Rating AS ReviewRating,
+                    br.Comment AS ReviewComment,
+                    br.CreatedAt AS ReviewCreatedAt
                 FROM orderdetail od
                 JOIN book b ON od.ProductID = b.BookID
                 JOIN category c ON b.CategoryID = c.CategoryID
+                LEFT JOIN book_reviews br
+                    ON br.OrderID = od.OrderID
+                    AND br.BookID = od.ProductID
                 WHERE od.OrderID = ?
             ";
 
