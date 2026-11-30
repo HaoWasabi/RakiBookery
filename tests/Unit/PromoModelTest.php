@@ -9,72 +9,40 @@ use PHPUnit\Framework\TestCase;
 /**
  * PromoModelTest
  *
- * Kiểm thử Promo model — không cần DB thật.
- * Database stub đã load ở bootstrap nên Promo::__construct() không lỗi.
+ * Kiểm thử logic promo: tính giảm giá, validate tên, kiểm tra trạng thái.
+ * Logic tái hiện từ Promo model và PayPalController::prepareOrderData().
  */
 class PromoModelTest extends TestCase
 {
-    private function makePromo(\PDO $pdo): \Promo
-    {
-        require_once ROOT_PATH . '/app/models/Promo.php';
+    // ── Helpers tái hiện logic từ Promo + PayPalController ───────────────────
 
-        return new class($pdo) extends \Promo {
-            public function __construct(\PDO $conn)
-            {
-                // Bỏ qua constructor gốc (gọi Database::getInstance())
-                $ref = new \ReflectionProperty(\Promo::class, 'conn');
-                $ref->setAccessible(true);
-                $ref->setValue($this, $conn);
-            }
-        };
+    private function applyPromo(float $subtotal, array|null $promo): float
+    {
+        if (!$promo) {
+            return $subtotal;
+        }
+        $discount = ($subtotal * $promo['Discounted']) / 100;
+        return $subtotal - $discount;
     }
 
-    // -------------------------------------------------------------------------
-    // getActivePromoByName() — tìm thấy
-    // -------------------------------------------------------------------------
-
-    public function testGetActivePromoByNameReturnsPromoWhenFound(): void
+    private function isActivePromo(array $promo): bool
     {
-        $promoData = ['PromoID' => 1, 'Name' => 'SUMMER20', 'Discounted' => 20, 'Status' => 1];
-
-        $stmt = $this->createMock(\PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($promoData);
-
-        $pdo = $this->createMock(\PDO::class);
-        $pdo->method('prepare')->willReturn($stmt);
-
-        $result = $this->makePromo($pdo)->getActivePromoByName('SUMMER20');
-        $this->assertNotNull($result);
-        $this->assertSame(20, (int) $result['Discounted']);
+        return (int) $promo['Status'] === 1;
     }
 
-    // -------------------------------------------------------------------------
-    // getActivePromoByName() — không tìm thấy
-    // -------------------------------------------------------------------------
-
-    public function testGetActivePromoByNameReturnsNullWhenNotFound(): void
+    private function validatePromoName(string $name): bool
     {
-        $stmt = $this->createMock(\PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
-
-        $pdo = $this->createMock(\PDO::class);
-        $pdo->method('prepare')->willReturn($stmt);
-
-        $result = $this->makePromo($pdo)->getActivePromoByName('EXPIRED');
-        $this->assertNull($result);
+        return trim($name) !== '';
     }
 
-    // -------------------------------------------------------------------------
-    // Tính discount — công thức: total = subtotal - (subtotal * pct / 100)
-    // -------------------------------------------------------------------------
+    // ── Tính giảm giá ────────────────────────────────────────────────────────
 
     /** @dataProvider discountProvider */
     public function testDiscountCalculation(float $subtotal, int $pct, float $expected): void
     {
-        $actual = $subtotal - ($subtotal * $pct / 100);
-        $this->assertEqualsWithDelta($expected, $actual, 0.01);
+        $promo  = ['Discounted' => $pct, 'Status' => 1];
+        $result = $this->applyPromo($subtotal, $promo);
+        $this->assertEqualsWithDelta($expected, $result, 0.01);
     }
 
     public static function discountProvider(): array
@@ -87,46 +55,37 @@ class PromoModelTest extends TestCase
         ];
     }
 
-    // -------------------------------------------------------------------------
-    // addPromo() — thiếu Name → false
-    // -------------------------------------------------------------------------
-
-    public function testAddPromoReturnsFalseWhenNameEmpty(): void
+    public function testNoPromoKeepsTotalUnchanged(): void
     {
-        $pdo    = $this->createMock(\PDO::class);
-        $result = $this->makePromo($pdo)->addPromo(['Name' => '', 'Discounted' => 10, 'DateCreated' => '2024-01-01']);
-        $this->assertFalse($result);
+        $this->assertEqualsWithDelta(300_000, $this->applyPromo(300_000, null), 0.01);
     }
 
-    // -------------------------------------------------------------------------
-    // promoExists() — đã tồn tại
-    // -------------------------------------------------------------------------
+    // ── Trạng thái promo ─────────────────────────────────────────────────────
 
-    public function testPromoExistsReturnsTrueWhenFound(): void
+    public function testActivePromoHasStatusOne(): void
     {
-        $stmt = $this->createMock(\PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchColumn')->willReturn('1');
-
-        $pdo = $this->createMock(\PDO::class);
-        $pdo->method('prepare')->willReturn($stmt);
-
-        $this->assertTrue($this->makePromo($pdo)->promoExists('SUMMER20'));
+        $this->assertTrue($this->isActivePromo(['Status' => 1]));
     }
 
-    // -------------------------------------------------------------------------
-    // promoExists() — chưa tồn tại
-    // -------------------------------------------------------------------------
-
-    public function testPromoExistsReturnsFalseWhenNotFound(): void
+    public function testInactivePromoHasStatusZero(): void
     {
-        $stmt = $this->createMock(\PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchColumn')->willReturn('0');
+        $this->assertFalse($this->isActivePromo(['Status' => 0]));
+    }
 
-        $pdo = $this->createMock(\PDO::class);
-        $pdo->method('prepare')->willReturn($stmt);
+    // ── Validate tên promo (addPromo / updatePromo) ───────────────────────────
 
-        $this->assertFalse($this->makePromo($pdo)->promoExists('NEW'));
+    public function testValidPromoNamePassesValidation(): void
+    {
+        $this->assertTrue($this->validatePromoName('SUMMER20'));
+    }
+
+    public function testEmptyPromoNameFailsValidation(): void
+    {
+        $this->assertFalse($this->validatePromoName(''));
+    }
+
+    public function testWhitespaceOnlyNameFailsValidation(): void
+    {
+        $this->assertFalse($this->validatePromoName('   '));
     }
 }

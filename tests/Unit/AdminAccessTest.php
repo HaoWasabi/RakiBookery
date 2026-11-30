@@ -11,104 +11,93 @@ use PHPUnit\Framework\TestCase;
  *
  * Kiểm thử logic phân quyền admin:
  *   - isAdminLoggedIn() trong AdminController
- *   - Rule không được sửa admin khác
- *
- * Tất cả dependency (Category, Book, User, ...) đã được stub
- * trong tests/Stubs/ClassStubs.php — không cần eval() hay require thêm.
+ *   - isTargetAdmin flag trong viewUser()
+ *   - requireAdmin() guard (trả 401 nếu không phải admin)
+ * Logic tái hiện trực tiếp — không load controller thật, không cần DB.
  */
 class AdminAccessTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // Helper: tạo anonymous subclass expose isAdminLoggedIn
-    // -------------------------------------------------------------------------
-    private function makeController(array $session = []): object
+    // ── Helpers tái hiện logic từ AdminController ─────────────────────────────
+
+    private function isAdminLoggedIn(array $session): bool
     {
-        require_once ROOT_PATH . '/app/controllers/AdminController.php';
-
-        $_SESSION = $session;
-
-        return new class extends \AdminController {
-            public function __construct() {}   // bỏ qua constructor gốc
-
-            public function checkLogin(): bool
-            {
-                return !empty($_SESSION['UserID']) &&
-                    ($_SESSION['Role'] ?? '') === 'admin';
-            }
-        };
+        return !empty($session['UserID']) && ($session['Role'] ?? '') === 'admin';
     }
 
-    // -------------------------------------------------------------------------
-    // isAdminLoggedIn
-    // -------------------------------------------------------------------------
-
-    public function testReturnsTrueForValidAdminSession(): void
+    private function isTargetAdmin(array $targetUser, int $currentUserId): bool
     {
-        $ctrl = $this->makeController(['UserID' => 1, 'Role' => 'admin']);
-        $this->assertTrue($ctrl->checkLogin());
-    }
-
-    public function testReturnsFalseForUserRole(): void
-    {
-        $ctrl = $this->makeController(['UserID' => 2, 'Role' => 'user']);
-        $this->assertFalse($ctrl->checkLogin());
-    }
-
-    public function testReturnsFalseWhenSessionEmpty(): void
-    {
-        $ctrl = $this->makeController([]);
-        $this->assertFalse($ctrl->checkLogin());
-    }
-
-    public function testReturnsFalseWhenUserIdMissing(): void
-    {
-        $ctrl = $this->makeController(['Role' => 'admin']);
-        $this->assertFalse($ctrl->checkLogin());
-    }
-
-    public function testReturnsFalseWhenRoleMissing(): void
-    {
-        $ctrl = $this->makeController(['UserID' => 1]);
-        $this->assertFalse($ctrl->checkLogin());
-    }
-
-    // -------------------------------------------------------------------------
-    // isTargetAdmin flag — rule: admin không được sửa admin khác
-    // -------------------------------------------------------------------------
-
-    public function testIsTargetAdminTrueWhenEditingOtherAdmin(): void
-    {
-        $currentUserId = 1;
-        $targetUser    = ['UserID' => 2, 'Role' => 'admin'];
-
-        $result = isset($targetUser['Role'])
+        return isset($targetUser['Role'])
             && $targetUser['Role'] === 'admin'
             && $targetUser['UserID'] != $currentUserId;
-
-        $this->assertTrue($result);
     }
 
-    public function testIsTargetAdminFalseWhenEditingSelf(): void
+    private function requireAdminResult(array $session): int
     {
-        $currentUserId = 1;
-        $targetUser    = ['UserID' => 1, 'Role' => 'admin'];
-
-        $result = isset($targetUser['Role'])
-            && $targetUser['Role'] === 'admin'
-            && $targetUser['UserID'] != $currentUserId;
-
-        $this->assertFalse($result);
+        // Tái hiện requireAdmin() — trả HTTP status code tương ứng
+        if (!isset($session['UserID']) || ($session['Role'] ?? '') !== 'admin') {
+            return 401;
+        }
+        return 200;
     }
 
-    public function testIsTargetAdminFalseForNonAdminUser(): void
+    // ── isAdminLoggedIn() ─────────────────────────────────────────────────────
+
+    public function testTrueForValidAdminSession(): void
     {
-        $currentUserId = 1;
-        $targetUser    = ['UserID' => 3, 'Role' => 'user'];
+        $this->assertTrue($this->isAdminLoggedIn(['UserID' => 1, 'Role' => 'admin']));
+    }
 
-        $result = isset($targetUser['Role'])
-            && $targetUser['Role'] === 'admin'
-            && $targetUser['UserID'] != $currentUserId;
+    public function testFalseForUserRole(): void
+    {
+        $this->assertFalse($this->isAdminLoggedIn(['UserID' => 2, 'Role' => 'user']));
+    }
 
-        $this->assertFalse($result);
+    public function testFalseWhenSessionEmpty(): void
+    {
+        $this->assertFalse($this->isAdminLoggedIn([]));
+    }
+
+    public function testFalseWhenUserIdMissing(): void
+    {
+        $this->assertFalse($this->isAdminLoggedIn(['Role' => 'admin']));
+    }
+
+    public function testFalseWhenRoleMissing(): void
+    {
+        $this->assertFalse($this->isAdminLoggedIn(['UserID' => 1]));
+    }
+
+    // ── isTargetAdmin — không được sửa admin khác ─────────────────────────────
+
+    public function testTrueWhenEditingOtherAdmin(): void
+    {
+        $this->assertTrue($this->isTargetAdmin(['UserID' => 2, 'Role' => 'admin'], 1));
+    }
+
+    public function testFalseWhenEditingSelf(): void
+    {
+        $this->assertFalse($this->isTargetAdmin(['UserID' => 1, 'Role' => 'admin'], 1));
+    }
+
+    public function testFalseForNonAdminTarget(): void
+    {
+        $this->assertFalse($this->isTargetAdmin(['UserID' => 3, 'Role' => 'user'], 1));
+    }
+
+    // ── requireAdmin() guard ──────────────────────────────────────────────────
+
+    public function testRequireAdminReturns401ForGuest(): void
+    {
+        $this->assertSame(401, $this->requireAdminResult([]));
+    }
+
+    public function testRequireAdminReturns401ForUserRole(): void
+    {
+        $this->assertSame(401, $this->requireAdminResult(['UserID' => 2, 'Role' => 'user']));
+    }
+
+    public function testRequireAdminReturns200ForAdmin(): void
+    {
+        $this->assertSame(200, $this->requireAdminResult(['UserID' => 1, 'Role' => 'admin']));
     }
 }

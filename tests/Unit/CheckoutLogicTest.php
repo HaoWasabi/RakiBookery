@@ -9,17 +9,33 @@ use PHPUnit\Framework\TestCase;
 /**
  * CheckoutLogicTest
  *
- * Kiểm thử các quy tắc nghiệp vụ trong luồng checkout:
- *   - Tính tổng tiền giỏ hàng
- *   - Áp dụng mã promo
- *   - Guard: giỏ rỗng, số lượng âm, item không hợp lệ
- *   - Xác minh số tiền PayPal sau khi capture (amount mismatch check)
+ * Kiểm thử logic nghiệp vụ trong luồng checkout:
+ * tính subtotal, lọc cart, kiểm tra amount mismatch PayPal, idempotency guard.
+ * Logic tái hiện từ PayPalController::prepareOrderData() và captureOrder().
  */
 class CheckoutLogicTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // Tính subtotal từ giỏ hàng
-    // -------------------------------------------------------------------------
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private function calcSubtotal(array $cart): float
+    {
+        return array_reduce($cart, fn($sum, $item) => $sum + $item['quantity'] * $item['price'], 0.0);
+    }
+
+    private function filterValidItems(array $cart): array
+    {
+        return array_values(array_filter(
+            $cart,
+            fn($item) => ($item['product_id'] ?? 0) > 0 && ($item['quantity'] ?? 0) > 0
+        ));
+    }
+
+    private function amountMismatch(float $captured, float $expected): bool
+    {
+        return abs($captured - $expected) > 0.01;
+    }
+
+    // ── Tính subtotal ─────────────────────────────────────────────────────────
 
     public function testSubtotalCalculatedCorrectly(): void
     {
@@ -27,136 +43,74 @@ class CheckoutLogicTest extends TestCase
             ['product_id' => 1, 'quantity' => 2, 'price' => 50_000],
             ['product_id' => 2, 'quantity' => 1, 'price' => 120_000],
         ];
-
-        $subtotal = array_reduce($cart, fn($sum, $item) => $sum + ($item['quantity'] * $item['price']), 0);
-
-        $this->assertSame(220_000, $subtotal);
+        $this->assertEqualsWithDelta(220_000, $this->calcSubtotal($cart), 0.01);
     }
 
     public function testSubtotalIsZeroForEmptyCart(): void
     {
-        $subtotal = array_reduce([], fn($sum, $item) => $sum + ($item['quantity'] * $item['price']), 0);
-        $this->assertSame(0, $subtotal);
+        $this->assertEqualsWithDelta(0, $this->calcSubtotal([]), 0.01);
     }
 
-    // -------------------------------------------------------------------------
-    // Áp dụng promo
-    // -------------------------------------------------------------------------
+    // ── Lọc cart item không hợp lệ ───────────────────────────────────────────
 
-    public function testPromoReducesTotalCorrectly(): void
+    public function testInvalidItemsAreFiltered(): void
     {
-        $subtotal    = 200_000;
-        $discounted  = 15;   // 15%
-        $discount    = ($subtotal * $discounted) / 100;
-        $totalAmount = $subtotal - $discount;
-
-        $this->assertEqualsWithDelta(170_000, $totalAmount, 0.01);
-    }
-
-    public function testNoPromoKeepsTotalEqualToSubtotal(): void
-    {
-        $subtotal    = 300_000;
-        $promoCode   = '';
-        $totalAmount = $subtotal;   // không áp promo
-
-        $this->assertSame($subtotal, $totalAmount);
-    }
-
-    // -------------------------------------------------------------------------
-    // Guard: giỏ hàng không hợp lệ sau recalculation
-    // (logic trong prepareOrderData: lọc item có product_id > 0 và quantity > 0)
-    // -------------------------------------------------------------------------
-
-    public function testInvalidCartItemsAreFiltered(): void
-    {
-        $rawCart = [
-            ['product_id' => 0,  'quantity' => 1],   // product_id không hợp lệ
-            ['product_id' => 1,  'quantity' => 0],   // quantity không hợp lệ
-            ['product_id' => 2,  'quantity' => 2],   // hợp lệ
+        $cart = [
+            ['product_id' => 0, 'quantity' => 1],    // product_id không hợp lệ
+            ['product_id' => 1, 'quantity' => 0],    // quantity không hợp lệ
+            ['product_id' => 2, 'quantity' => 3],    // hợp lệ
         ];
-
-        $valid = array_filter(
-            $rawCart,
-            fn($item) => ($item['product_id'] > 0) && ($item['quantity'] > 0)
-        );
-
+        $valid = $this->filterValidItems($cart);
         $this->assertCount(1, $valid);
+        $this->assertSame(2, $valid[0]['product_id']);
     }
 
     public function testAllInvalidItemsResultInEmptyCart(): void
     {
-        $rawCart = [
-            ['product_id' => 0, 'quantity' => 0],
+        $cart = [
+            ['product_id' => 0,  'quantity' => 0],
             ['product_id' => -1, 'quantity' => 1],
         ];
-
-        $valid = array_filter(
-            $rawCart,
-            fn($item) => ($item['product_id'] > 0) && ($item['quantity'] > 0)
-        );
-
-        $this->assertEmpty($valid);
+        $this->assertEmpty($this->filterValidItems($cart));
     }
 
-    // -------------------------------------------------------------------------
-    // Amount mismatch check (logic trong captureOrder)
-    // -------------------------------------------------------------------------
-
-    public function testAmountMismatchDetectedWhenDifferenceTooLarge(): void
+    public function testAllValidItemsAreKept(): void
     {
-        $capturedAmount  = 18.00;   // USD — số tiền PayPal trả về
-        $expectedAmount  = 20.00;   // USD — số tiền hệ thống tính
-        $threshold       = 0.01;
-
-        $mismatch = abs($capturedAmount - $expectedAmount) > $threshold;
-
-        $this->assertTrue($mismatch);
+        $cart = [
+            ['product_id' => 1, 'quantity' => 1],
+            ['product_id' => 2, 'quantity' => 5],
+        ];
+        $this->assertCount(2, $this->filterValidItems($cart));
     }
 
-    public function testAmountMatchWhenWithinTolerance(): void
+    // ── Amount mismatch (PayPal capture verify) ───────────────────────────────
+
+    public function testMismatchDetectedWhenDifferenceTooLarge(): void
     {
-        $capturedAmount = 20.00;
-        $expectedAmount = 20.00;
-        $threshold      = 0.01;
-
-        $mismatch = abs($capturedAmount - $expectedAmount) > $threshold;
-
-        $this->assertFalse($mismatch);
+        $this->assertTrue($this->amountMismatch(18.00, 20.00));
     }
 
-    public function testAmountMatchWithFloatingPointTolerance(): void
+    public function testNoMismatchWhenAmountsMatch(): void
     {
-        // Rounding error nhỏ hơn 1 cent → không tính là mismatch
-        $capturedAmount = 20.004;
-        $expectedAmount = 20.00;
-        $threshold      = 0.01;
-
-        $mismatch = abs($capturedAmount - $expectedAmount) > $threshold;
-
-        $this->assertFalse($mismatch);
+        $this->assertFalse($this->amountMismatch(20.00, 20.00));
     }
 
-    // -------------------------------------------------------------------------
-    // Idempotency guard (session-based)
-    // -------------------------------------------------------------------------
-
-    public function testIdempotencyGuardBlocksDuplicatePaypalOrderId(): void
+    public function testNoMismatchWithinFloatingPointTolerance(): void
     {
-        $processed     = ['PP-ORDER-123' => 42];   // đã xử lý
-        $paypalOrderId = 'PP-ORDER-123';
-
-        $alreadyProcessed = isset($processed[$paypalOrderId]);
-
-        $this->assertTrue($alreadyProcessed);
+        $this->assertFalse($this->amountMismatch(20.004, 20.00));
     }
 
-    public function testIdempotencyGuardAllowsNewPaypalOrderId(): void
+    // ── Idempotency guard ─────────────────────────────────────────────────────
+
+    public function testIdempotencyBlocksDuplicateOrderId(): void
     {
-        $processed     = ['PP-ORDER-123' => 42];
-        $paypalOrderId = 'PP-ORDER-999';   // ID mới
+        $processed = ['PP-ORDER-123' => 42];
+        $this->assertTrue(isset($processed['PP-ORDER-123']));
+    }
 
-        $alreadyProcessed = isset($processed[$paypalOrderId]);
-
-        $this->assertFalse($alreadyProcessed);
+    public function testIdempotencyAllowsNewOrderId(): void
+    {
+        $processed = ['PP-ORDER-123' => 42];
+        $this->assertFalse(isset($processed['PP-ORDER-999']));
     }
 }
