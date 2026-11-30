@@ -61,9 +61,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [ -f composer.json ]; then
-            composer install --prefer-dist --no-progress --no-interaction --no-scripts
-          fi
+          composer update --prefer-dist --no-progress --no-interaction --no-scripts
 
       - name: PHP Syntax Check (php -l)
         run: |
