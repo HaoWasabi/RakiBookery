@@ -79,7 +79,7 @@
         // Cancel button click handler
         cancelBtn.addEventListener('click', function () {
             document.getElementById('image').value = '';
-            restorePreviewState(getInitialPreviewState('<?= s3_url($book['ImageURL'] ?? null, '') ?>'));
+            restorePreviewState(getInitialPreviewState('<?= $book['ImageURL'] ?>'));
 
             formFields.forEach(field => {
                 if (originalValues[field.name]) {
@@ -128,14 +128,35 @@
                 const formData = new FormData();
 
                 // Add all form fields including disabled ones and trim text fields
+                // *** SỬA: bỏ qua checkbox không được check để ExtraCategoryIDs[]
+                //     chỉ chứa các thể loại thực sự được chọn, không phải toàn bộ danh sách ***
                 formFields.forEach(field => {
-                    if (field.name) {
-                        if (field.type === 'text' || field.tagName.toLowerCase() === 'textarea') {
-                            formData.append(field.name, field.value.trim());
-                        } else {
+                    if (!field.name) return;
+
+                    // Checkbox: chỉ append khi được check
+                    if (field.type === 'checkbox') {
+                        if (field.checked) {
                             formData.append(field.name, field.value);
                         }
+                        return;
                     }
+
+                    // Radio: chỉ append khi được chọn
+                    if (field.type === 'radio') {
+                        if (field.checked) {
+                            formData.append(field.name, field.value);
+                        }
+                        return;
+                    }
+
+                    // Text / textarea: trim khoảng trắng
+                    if (field.type === 'text' || field.tagName.toLowerCase() === 'textarea') {
+                        formData.append(field.name, field.value.trim());
+                        return;
+                    }
+
+                    // Các field còn lại
+                    formData.append(field.name, field.value);
                 });
 
                 // Handle file input separately
