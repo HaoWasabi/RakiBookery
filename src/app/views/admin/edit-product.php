@@ -128,16 +128,12 @@
                 const formData = new FormData();
 
                 // Build FormData từ tất cả field kể cả disabled
+                // SỬA: select[multiple] xử lý riêng bên dưới vì disabled làm mất selectedOptions
                 formFields.forEach(field => {
                     if (!field.name) return;
 
-                    // select[multiple]: append từng option được chọn
-                    if (field.tagName.toLowerCase() === 'select' && field.multiple) {
-                        Array.from(field.selectedOptions).forEach(opt => {
-                            formData.append(field.name, opt.value);
-                        });
-                        return;
-                    }
+                    // select[multiple]: bỏ qua ở đây, xử lý riêng bên dưới
+                    if (field.tagName.toLowerCase() === 'select' && field.multiple) return;
 
                     // Checkbox: chỉ append khi được check
                     if (field.type === 'checkbox') {
@@ -159,6 +155,18 @@
 
                     // Các field còn lại
                     formData.append(field.name, field.value);
+                });
+
+                // SỬA: Xử lý select[multiple] riêng — tạm enable để đọc selectedOptions
+                // vì khi disabled=true, selectedOptions trả về rỗng trên nhiều trình duyệt
+                form.querySelectorAll('select[multiple]').forEach(function (sel) {
+                    if (!sel.name) return;
+                    const wasDisabled = sel.disabled;
+                    sel.disabled = false;
+                    Array.from(sel.selectedOptions).forEach(function (opt) {
+                        formData.append(sel.name, opt.value);
+                    });
+                    sel.disabled = wasDisabled;
                 });
 
                 // Handle file input separately

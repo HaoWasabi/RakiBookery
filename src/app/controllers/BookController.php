@@ -201,10 +201,9 @@ class BookController extends BaseController
 
         $productData['ImageURL'] = $imageURL;
 
-        // THÊM MỚI: Lấy mảng thể loại bổ sung từ form (name="ExtraCategoryIDs[]")
-        // Form gửi multipart nên dùng $_POST trực tiếp
+        // Lấy mảng thể loại phụ từ $_POST trực tiếp (multipart/form-data)
         $extraCategoryIds = isset($_POST['ExtraCategoryIDs'])
-            ? array_map('intval', (array) $_POST['ExtraCategoryIDs'])
+            ? array_filter(array_map('intval', (array) $_POST['ExtraCategoryIDs']))
             : [];
 
         $result = $this->bookModel->addBook($productData);
@@ -225,7 +224,7 @@ class BookController extends BaseController
                 }
             }
 
-            // THÊM MỚI: Lưu thể loại bổ sung vào bảng book_category
+            // Lưu thể loại phụ vào bảng book_category
             $this->bookModel->setExtraCategories($newBookId, $extraCategoryIds);
 
             $this->responseJson([
@@ -276,16 +275,18 @@ class BookController extends BaseController
             $productData['ImageURL'] = '/img/img-not-available.png';
         }
 
-        // THÊM MỚI: Lấy mảng thể loại bổ sung từ form (name="ExtraCategoryIDs[]")
+        // SỬA: Lấy thể loại phụ từ $_POST trực tiếp thay vì getRequestData()
+        // getRequestData() đọc php://input không nhận được multipart/form-data
+        // array_filter loại bỏ giá trị 0 không hợp lệ
         $extraCategoryIds = isset($_POST['ExtraCategoryIDs'])
-            ? array_map('intval', (array) $_POST['ExtraCategoryIDs'])
+            ? array_filter(array_map('intval', (array) $_POST['ExtraCategoryIDs']))
             : [];
 
         $bookId = (int) $productData['id'];
         $result = $this->bookModel->updateBook($bookId, $productData);
 
         if ($result) {
-            // THÊM MỚI: Cập nhật thể loại bổ sung — xóa cũ, insert lại
+            // Cập nhật thể loại phụ — xóa cũ, insert lại
             $this->bookModel->setExtraCategories($bookId, $extraCategoryIds);
 
             $this->responseJson([
