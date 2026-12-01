@@ -45,7 +45,6 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="mb-3">
-                    <!-- THÊM MỚI: Đổi label thành "Thể loại chính" để phân biệt với thể loại bổ sung -->
                     <label for="category" class="form-label">Thể loại chính <span class="text-danger">*</span></label>
                     <select class="form-select" id="category" name="CategoryID" required
                         oninvalid="this.setCustomValidity('Vui lòng chọn thể loại')"
@@ -67,52 +66,135 @@
                             oninvalid="this.setCustomValidity('Vui lòng nhập giá hợp lệ')"
                             oninput="this.setCustomValidity('')" required min="0"
                             value="<?= isset($book['Price']) ? (float) str_replace(',', '', $book['Price']) : '' ?>">
-                        <!-- <span class="input-group-text">VNĐ</span> -->
                         <span class="input-group-text">₫</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Thể loại phụ: dạng list select multiple, giống thể loại chính -->
+        <!-- Thể loại phụ: dùng hidden inputs để lưu, không bị ảnh hưởng bởi disabled -->
+        <?php
+        $extraCategoryIds = array_map('intval', $extraCategoryIds ?? []);
+        $primaryCatId     = (int) ($book['CategoryID'] ?? 0);
+        // Các thể loại phụ hiện có (đã lưu trong DB)
+        $existingExtras   = array_values(array_filter($extraCategoryIds));
+        ?>
         <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-12">
                 <div class="mb-3">
-                    <label for="extra-categories" class="form-label">
-                        Thể loại phụ
-                        <span class="text-muted small">(giữ Ctrl/Cmd để chọn nhiều)</span>
-                    </label>
-                    <?php
-                    $extraCategoryIds = $extraCategoryIds ?? [];
-                    $extraCategoryIds = array_map('intval', $extraCategoryIds);
-                    $primaryCatId     = (int) ($book['CategoryID'] ?? 0);
-                    ?>
-                    <select class="form-select"
-                            id="extra-categories"
-                            name="ExtraCategoryIDs[]"
-                            multiple
-                            size="<?= min(count($categories), 5) ?>">
-                        <?php foreach ($categories as $cat):
-                            $catId    = (int) $cat['CategoryID'];
-                            // Bỏ qua thể loại chính trong list thể loại phụ
-                            if ($catId === $primaryCatId) continue;
-                            $selected = in_array($catId, $extraCategoryIds, true) ? 'selected' : '';
-                        ?>
-                            <option value="<?= $catId ?>"
-                                    class="extra-cat-option"
-                                    data-cat-id="<?= $catId ?>"
-                                    <?= $selected ?>>
-                                <?= htmlspecialchars($cat['Name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <div class="form-text text-muted">
+                    <label class="form-label">Thể loại phụ</label>
+                    <!-- Container chứa các dòng thể loại phụ -->
+                    <div id="extra-category-rows">
+                        <?php if (!empty($existingExtras)): ?>
+                            <?php foreach ($existingExtras as $extraId): ?>
+                                <div class="d-flex align-items-center mb-2 extra-category-row">
+                                    <select class="form-select me-2 extra-category-select"
+                                            name="ExtraCategoryIDs[]">
+                                        <option value="">Chọn thể loại phụ</option>
+                                        <?php foreach ($categories as $cat): ?>
+                                            <option value="<?= $cat['CategoryID'] ?>"
+                                                <?= $cat['CategoryID'] == $extraId ? 'selected' : '' ?>>
+                                                <?= htmlspecialchars($cat['Name']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-extra-cat"
+                                            title="Xóa thể loại phụ này">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <!-- Mặc định 1 dòng rỗng -->
+                            <div class="d-flex align-items-center mb-2 extra-category-row">
+                                <select class="form-select me-2 extra-category-select"
+                                        name="ExtraCategoryIDs[]">
+                                    <option value="">Chọn thể loại phụ</option>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <option value="<?= $cat['CategoryID'] ?>">
+                                            <?= htmlspecialchars($cat['Name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-extra-cat"
+                                        title="Xóa thể loại phụ này">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <!-- Nút thêm dòng mới -->
+                    <button type="button" class="btn btn-outline-secondary btn-sm mt-1" id="add-extra-cat-btn">
+                        <i class="fas fa-plus me-1"></i> Thêm thể loại phụ
+                    </button>
+                    <div class="form-text text-muted mt-1">
                         <i class="fas fa-info-circle me-1"></i>
-                        Thể loại chính không xuất hiện ở đây. Giữ Ctrl (Windows) hoặc Cmd (Mac) để chọn nhiều.
+                        Mỗi dòng là 1 thể loại phụ. Chọn "(Chọn thể loại phụ)" để bỏ trống dòng đó.
                     </div>
                 </div>
             </div>
         </div>
+
+        <script>
+        // Template HTML cho 1 dòng thể loại phụ mới
+        var extraCatTemplate = <?= json_encode(
+            '<div class="d-flex align-items-center mb-2 extra-category-row">' .
+            '<select class="form-select me-2 extra-category-select" name="ExtraCategoryIDs[]">' .
+            '<option value="">Chọn thể loại phụ</option>' .
+            implode('', array_map(function($cat) {
+                return '<option value="' . $cat['CategoryID'] . '">' . htmlspecialchars($cat['Name']) . '</option>';
+            }, $categories)) .
+            '</select>' .
+            '<button type="button" class="btn btn-outline-danger btn-sm remove-extra-cat" title="Xóa thể loại phụ này">' .
+            '<i class="fas fa-times"></i>' .
+            '</button>' .
+            '</div>'
+        ) ?>;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var container = document.getElementById('extra-category-rows');
+            var addBtn    = document.getElementById('add-extra-cat-btn');
+
+            // Thêm dòng mới
+            addBtn.addEventListener('click', function () {
+                var div = document.createElement('div');
+                div.innerHTML = extraCatTemplate;
+                var row = div.firstChild;
+                container.appendChild(row);
+                // Kích hoạt nút xóa cho dòng mới
+                row.querySelector('.remove-extra-cat').addEventListener('click', function () {
+                    row.remove();
+                });
+            });
+
+            // Kích hoạt nút xóa cho các dòng có sẵn
+            container.querySelectorAll('.remove-extra-cat').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    btn.closest('.extra-category-row').remove();
+                });
+            });
+
+            // Khi thể loại chính thay đổi, ẩn option đó trong tất cả select thể loại phụ
+            var mainCatSelect = document.getElementById('category');
+            if (mainCatSelect) {
+                function syncMainCatInExtras() {
+                    var mainId = parseInt(mainCatSelect.value) || 0;
+                    container.querySelectorAll('.extra-category-select').forEach(function (sel) {
+                        Array.from(sel.options).forEach(function (opt) {
+                            if (parseInt(opt.value) === mainId) {
+                                opt.style.display = 'none';
+                                if (sel.value === opt.value) sel.value = '';
+                            } else {
+                                opt.style.display = '';
+                            }
+                        });
+                    });
+                }
+                mainCatSelect.addEventListener('change', syncMainCatInExtras);
+                syncMainCatInExtras();
+            }
+        });
+        </script>
 
         <div class="row">
             <div class="col-md-6" style="display: none;">
@@ -245,8 +327,6 @@
         INVALID_SIZE: 'Kích thước tệp vượt quá 5MB. Vui lòng chọn tệp nhỏ hơn.'
     };
 
-
-    // Utility to get the initial state of the preview
     function getInitialPreviewState(imgSrc = null) {
         const preview = document.getElementById('image-preview');
         const noImage = document.getElementById('no-image');
@@ -257,7 +337,6 @@
         };
     }
 
-    // Utility to restore the preview to its initial state
     function restorePreviewState(initialState) {
         const preview = document.getElementById('image-preview');
         const noImage = document.getElementById('no-image');
@@ -271,7 +350,6 @@
         }
     }
 
-    // Utility to update the preview with a new image
     function updatePreview(file) {
         const preview = document.getElementById('image-preview');
         const noImage = document.getElementById('no-image');
@@ -284,7 +362,6 @@
         reader.readAsDataURL(file);
     }
 
-    // Validate file type and size, returns true if valid, otherwise shows error
     function validateFile(file) {
         if (!ALLOWED_TYPES.includes(file.type)) {
             showError('Lỗi', ERROR_MESSAGES.INVALID_TYPE);
@@ -297,33 +374,22 @@
         return true;
     }
 
-    // Preview the image and assign the file to the input if valid
     function previewImage(inputOrFile) {
         const input = document.getElementById('image');
         const isFromInput = inputOrFile instanceof HTMLInputElement;
         const file = isFromInput ? inputOrFile.files[0] : inputOrFile;
-
-        // Capture the initial state of the preview
         const initialState = getInitialPreviewState();
-
-        // If no file, restore the initial state and clear the input (if applicable)
         if (!file) {
             restorePreviewState(initialState);
-            if (isFromInput) inputOrFile.value = ''; // Clear the input
+            if (isFromInput) inputOrFile.value = '';
             return;
         }
-
-        // Validate the file
         if (!validateFile(file)) {
-            restorePreviewState(initialState); // Restore the original image
-            if (isFromInput) inputOrFile.value = ''; // Clear the input
+            restorePreviewState(initialState);
+            if (isFromInput) inputOrFile.value = '';
             return;
         }
-
-        // If validation passes, update the preview
         updatePreview(file);
-
-        // Assign dropped file to input for form submission
         if (!isFromInput) {
             const dataTransfer = new DataTransfer();
             dataTransfer.items.add(file);
@@ -331,29 +397,23 @@
         }
     }
 
-    // Handle drag over (visual feedback)
     function handleDragOver(event) {
         event.preventDefault();
         event.stopPropagation();
-        document.getElementById('image-preview-container')
-            .classList.add('border-primary', 'bg-light');
+        document.getElementById('image-preview-container').classList.add('border-primary', 'bg-light');
     }
 
-    // Handle drag leave (remove visual feedback)
     function handleDragLeave(event) {
         event.preventDefault();
         event.stopPropagation();
-        document.getElementById('image-preview-container')
-            .classList.remove('border-primary', 'bg-light');
+        document.getElementById('image-preview-container').classList.remove('border-primary', 'bg-light');
     }
 
-    // Handle drop (process dropped file)
     function handleDrop(event) {
         event.preventDefault();
         event.stopPropagation();
         const container = document.getElementById('image-preview-container');
         container.classList.remove('border-primary', 'bg-light');
-
         const file = event.dataTransfer.files[0];
         if (file && ALLOWED_TYPES.includes(file.type)) {
             previewImage(file);
@@ -367,14 +427,12 @@
             const useDefaultCheckbox = document.getElementById('use_default_image');
             const preview = document.getElementById('image-preview');
             const noImage = document.getElementById('no-image');
-
             useDefaultCheckbox.addEventListener('change', function () {
                 if (this.checked) {
                     preview.classList.add('d-none');
                     noImage.classList.remove('d-none');
                     document.getElementById('image').value = '';
                 } else {
-                    // If there's an existing image, show it again
                     if (preview.getAttribute('src')) {
                         preview.classList.remove('d-none');
                         noImage.classList.add('d-none');
@@ -383,28 +441,4 @@
             });
         });
     <?php endif; ?>
-
-    // Khi thay đổi thể loại chính → ẩn/xóa thể loại đó khỏi list thể loại phụ
-    // và bỏ chọn nếu đang được chọn để tránh trùng lặp
-    (function () {
-        var categorySelect      = document.getElementById('category');
-        var extraCategorySelect = document.getElementById('extra-categories');
-        if (!categorySelect || !extraCategorySelect) return;
-
-        function syncExtraCategories() {
-            var mainId = parseInt(categorySelect.value) || 0;
-            Array.from(extraCategorySelect.options).forEach(function (opt) {
-                var catId = parseInt(opt.dataset.catId);
-                if (catId === mainId) {
-                    opt.style.display = 'none';
-                    opt.selected      = false;
-                } else {
-                    opt.style.display = '';
-                }
-            });
-        }
-
-        categorySelect.addEventListener('change', syncExtraCategories);
-        document.addEventListener('DOMContentLoaded', syncExtraCategories);
-    })();
 </script>

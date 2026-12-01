@@ -42,7 +42,10 @@
         const saveBtn = document.getElementById('save-btn');
         const loadingSpinner = document.getElementById('loading-spinner');
         const saveIcon = document.getElementById('save-icon');
-        const formFields = form.querySelectorAll('input, textarea, select');
+
+        // Lấy formFields KHÔNG bao gồm các select thể loại phụ động
+        // (sẽ được xử lý riêng khi submit)
+        const formFields = form.querySelectorAll('input, textarea, select:not(.extra-category-select)');
 
         // Store original values to check for changes
         const originalValues = {};
@@ -52,24 +55,33 @@
             }
         });
 
-        // Initially disable all form fields
+        // Initially disable all form fields (trừ select thể loại phụ — xử lý riêng)
         formFields.forEach(field => {
             if (field.name !== 'BookID') {
                 field.disabled = true;
             }
         });
 
+        // Disable cả các select thể loại phụ ban đầu
+        form.querySelectorAll('.extra-category-select').forEach(sel => {
+            sel.disabled = true;
+        });
+        // Disable nút thêm/xóa thể loại phụ ban đầu
+        const addExtraCatBtn = document.getElementById('add-extra-cat-btn');
+        if (addExtraCatBtn) addExtraCatBtn.disabled = true;
+
         // Edit button click handler
         editBtn.addEventListener('click', function () {
             formFields.forEach(field => {
-                if (field.name !== 'BookID'
-                    // && field.name !== 'Name'
-                    // && field.name !== 'Price'
-                    ) 
-                    {
+                if (field.name !== 'BookID') {
                     field.disabled = false;
                 }
             });
+            // Enable select thể loại phụ và nút thêm
+            form.querySelectorAll('.extra-category-select').forEach(sel => {
+                sel.disabled = false;
+            });
+            if (addExtraCatBtn) addExtraCatBtn.disabled = false;
 
             saveBtn.style.display = 'block';
             cancelBtn.style.display = 'block';
@@ -85,15 +97,16 @@
                 if (originalValues[field.name]) {
                     field.value = originalValues[field.name];
                 }
-
                 if (field.name !== 'BookID') {
                     field.disabled = true;
                 }
-
                 field.classList.remove('is-invalid');
             });
+            form.querySelectorAll('.extra-category-select').forEach(sel => {
+                sel.disabled = true;
+            });
+            if (addExtraCatBtn) addExtraCatBtn.disabled = true;
 
-            // Hide save and cancel buttons, show edit button
             saveBtn.style.display = 'none';
             cancelBtn.style.display = 'none';
             editBtn.style.display = 'block';
@@ -124,49 +137,32 @@
                 loadingSpinner.classList.remove('d-none');
                 saveIcon.classList.add('d-none');
 
-                // Create custom FormData to include disabled fields
                 const formData = new FormData();
 
-                // Build FormData từ tất cả field kể cả disabled
-                // SỬA: select[multiple] xử lý riêng bên dưới vì disabled làm mất selectedOptions
+                // Append tất cả field thường (đã include disabled)
                 formFields.forEach(field => {
                     if (!field.name) return;
-
-                    // select[multiple]: bỏ qua ở đây, xử lý riêng bên dưới
-                    if (field.tagName.toLowerCase() === 'select' && field.multiple) return;
-
-                    // Checkbox: chỉ append khi được check
                     if (field.type === 'checkbox') {
                         if (field.checked) formData.append(field.name, field.value);
                         return;
                     }
-
-                    // Radio: chỉ append khi được chọn
                     if (field.type === 'radio') {
                         if (field.checked) formData.append(field.name, field.value);
                         return;
                     }
-
-                    // Text / textarea: trim
                     if (field.type === 'text' || field.tagName.toLowerCase() === 'textarea') {
                         formData.append(field.name, field.value.trim());
                         return;
                     }
-
-                    // Các field còn lại
                     formData.append(field.name, field.value);
                 });
 
-                // SỬA: Xử lý select[multiple] riêng — tạm enable để đọc selectedOptions
-                // vì khi disabled=true, selectedOptions trả về rỗng trên nhiều trình duyệt
-                form.querySelectorAll('select[multiple]').forEach(function (sel) {
-                    if (!sel.name) return;
-                    const wasDisabled = sel.disabled;
-                    sel.disabled = false;
-                    Array.from(sel.selectedOptions).forEach(function (opt) {
-                        formData.append(sel.name, opt.value);
-                    });
-                    sel.disabled = wasDisabled;
+                // Append các select thể loại phụ — đọc trực tiếp từ DOM (không qua formFields)
+                // Chỉ append những dòng có giá trị (khác rỗng)
+                form.querySelectorAll('.extra-category-select').forEach(function (sel) {
+                    if (sel.value && sel.value !== '') {
+                        formData.append('ExtraCategoryIDs[]', sel.value);
+                    }
                 });
 
                 // Handle file input separately
@@ -174,7 +170,6 @@
                 if (imageInput.files.length > 0) {
                     formData.append('image', imageInput.files[0]);
                 } else {
-                    // Ensure ImageURL from hidden field is included
                     const imageUrl = document.querySelector('input[name="ImageURL"]');
                     if (imageUrl && imageUrl.value) {
                         formData.append('ImageURL', imageUrl.value);
@@ -194,21 +189,21 @@
                         if (data.success) {
                             showSuccess('Thành công', data.message);
 
-                            // Update original values with new values
                             formFields.forEach(field => {
                                 if (field.name && field.name !== 'BookID') {
                                     originalValues[field.name] = field.value;
                                 }
                             });
-
-                            // Switch back to view mode
                             formFields.forEach(field => {
                                 if (field.name !== 'BookID') {
                                     field.disabled = true;
                                 }
                             });
+                            form.querySelectorAll('.extra-category-select').forEach(sel => {
+                                sel.disabled = true;
+                            });
+                            if (addExtraCatBtn) addExtraCatBtn.disabled = true;
 
-                            // Hide save and cancel buttons, show edit button
                             saveBtn.style.display = 'none';
                             cancelBtn.style.display = 'none';
                             editBtn.style.display = 'block';
