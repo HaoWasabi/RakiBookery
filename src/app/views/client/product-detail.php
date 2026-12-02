@@ -7,11 +7,14 @@
             <div class="book-image-container">
                 <img src="<?= htmlspecialchars($book['ImageURL'] ?? '/img/img-not-available.png', ENT_QUOTES) ?>" alt="<?= $book['Name'] ?? 'Book' ?>"
                     class="img-fluid book-main-image">
-                <?php if (isset($book['Stock']) && $book['Stock'] <= 0): ?>
-                    <div class="out-of-stock-overlay">
-                        <span class="out-of-stock-badge">Tạm hết hàng</span>
-                    </div>
-                <?php endif; ?>
+                <?php $stock = isset($book['Stock']) ? (int) $book['Stock'] : 0; ?>
+<?php if ($stock <= 0): ?>
+    <div class="out-of-stock-overlay">
+        <span class="out-of-stock-badge">Tạm hết hàng</span>
+    </div>
+<?php else: ?>
+    <span class="stock-badge">Còn hàng (<?= $stock ?> cuốn)</span>
+<?php endif; ?>
             </div>
         </div>
 
@@ -371,6 +374,20 @@
     .book-author {
         font-size: 1.1rem;
     }
+
+    .stock-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    background-color: #198754;
+    color: #fff;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 0.25rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
 
     .book-price {
         font-size: 1.8rem;
