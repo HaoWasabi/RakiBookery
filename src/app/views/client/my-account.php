@@ -213,8 +213,19 @@
                                                     <input type="text" class="form-control" id="Address" name="Address"
                                                         placeholder="Địa chỉ chi tiết"
                                                         value="<?php echo isset($user['Address']) ? htmlspecialchars($user['Address']) : ''; ?>">
-                                                    <label for="Address">Địa chỉ chi tiết <span
+                                                    <label for="Address">Địa chỉ chi tiết (Khu phố / Đường) <span
                                                             class="text-danger">*</span></label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row mb-3">
+                                            <div class="col-12">
+                                                <div class="form-floating">
+                                                    <input type="text" class="form-control" id="HouseNumberGroup" name="HouseNumberGroup"
+                                                        placeholder="Số nhà, tổ"
+                                                        value="">
+                                                    <label for="HouseNumberGroup">Số nhà, tổ</label>
                                                 </div>
                                             </div>
                                         </div>
@@ -312,6 +323,33 @@
         // Personal info fields
         const nameField = document.getElementById('Name');
         const phoneField = document.getElementById('Phone');
+        const houseGroupInput = document.getElementById('HouseNumberGroup');
+
+        function buildFullAddressString(houseGroup, detailAddress, ward, district, city, addressLevel) {
+            const parts = [];
+            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanWard = (ward || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanDistrict = (district || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanCity = (city || '').trim().replace(/^,+|,+$/g, '').trim();
+
+            if (cleanHouse) parts.push(cleanHouse);
+            if (cleanDetail) parts.push(cleanDetail);
+            if (cleanWard) parts.push(cleanWard);
+            if (addressLevel === '3_level' && cleanDistrict) parts.push(cleanDistrict);
+            if (cleanCity) parts.push(cleanCity);
+
+            return parts.join(', ');
+        }
+
+        function buildCombinedStreetAddress(houseGroup, detailAddress) {
+            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
+            if (cleanHouse && cleanDetail) {
+                return `${cleanHouse}, ${cleanDetail}`;
+            }
+            return cleanHouse || cleanDetail;
+        }
 
         function getSelectedAddressLevel() {
             const checked = document.querySelector('.address-level-radio:checked');
@@ -770,6 +808,7 @@
                 editAddressSection.style.display = 'none';
 
                 document.getElementById('Address').value = '<?php echo htmlspecialchars($user['Address'] ?? ''); ?>';
+                if (houseGroupInput) houseGroupInput.value = '';
                 document.getElementById('City').value = '<?php echo htmlspecialchars($user['City'] ?? ''); ?>';
                 document.getElementById('District').value = '<?php echo htmlspecialchars($user['District'] ?? ''); ?>';
                 document.getElementById('Ward').value = '<?php echo htmlspecialchars($user['Ward'] ?? ''); ?>';
@@ -786,15 +825,18 @@
         if (saveAddressBtn) {
             saveAddressBtn.addEventListener('click', function () {
                 const addressLevel = getSelectedAddressLevel();
-                const address = document.getElementById('Address').value.trim();
+                const houseGroup = houseGroupInput ? houseGroupInput.value.trim() : '';
+                const detailAddress = document.getElementById('Address').value.trim();
                 const city = document.getElementById('City').value.trim();
                 const district = addressLevel === '3_level' ? document.getElementById('District').value.trim() : '';
                 const ward = document.getElementById('Ward').value.trim();
                 const latitude = latInput.value.trim();
                 const longitude = lngInput.value.trim();
 
-                if (!address) {
-                    showAlert('Vui lòng nhập địa chỉ chi tiết', 'danger');
+                const combinedStreet = buildCombinedStreetAddress(houseGroup, detailAddress);
+
+                if (!combinedStreet) {
+                    showAlert('Vui lòng nhập địa chỉ chi tiết hoặc số nhà, tổ', 'danger');
                     return;
                 }
 
@@ -813,9 +855,11 @@
                     return;
                 }
 
+                document.getElementById('Address').value = combinedStreet;
+
                 const formData = new FormData();
                 formData.append('AddressLevel', addressLevel);
-                formData.append('Address', address);
+                formData.append('Address', combinedStreet);
                 formData.append('City', city);
                 formData.append('District', district);
                 formData.append('Ward', ward);
@@ -854,18 +898,20 @@
                             editAddressSection.style.display = 'none';
 
                             const addressLevel = getSelectedAddressLevel();
-                            const address = document.getElementById('Address').value.trim();
+                            const houseGroup = houseGroupInput ? houseGroupInput.value.trim() : '';
+                            const detailAddress = document.getElementById('Address').value.trim();
                             const city = document.getElementById('City').value.trim();
                             const district = addressLevel === '3_level' ? document.getElementById('District').value.trim() : '';
                             const ward = document.getElementById('Ward').value.trim();
 
-                            const fullAddress = [];
-                            if (address) fullAddress.push(address);
-                            if (ward) fullAddress.push(ward);
-                            if (addressLevel === '3_level' && district) fullAddress.push(district);
-                            if (city) fullAddress.push(city);
-
-                            const combinedAddress = fullAddress.join(', ');
+                            const combinedAddress = buildFullAddressString(
+                                houseGroup,
+                                detailAddress,
+                                ward,
+                                district,
+                                city,
+                                addressLevel
+                            );
                             const cardBody = document.querySelector('#displayAddressSection .card-body');
                             if (cardBody) {
                                 cardBody.innerHTML = `<p class="mb-0" id="defaultAddressText"><i class="fas fa-map-marker-alt me-2 text-danger"></i> ${combinedAddress}</p>`;

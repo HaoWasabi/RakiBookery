@@ -158,8 +158,18 @@
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="new_address" name="new_address"
                                                 placeholder="Địa chỉ" value="" required>
-                                            <label for="new_address">Địa chỉ chi tiết <span
+                                            <label for="new_address">Địa chỉ chi tiết (Khu phố / Đường) <span
                                                     class="text-danger">*</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <div class="form-floating mb-3">
+                                            <input type="text" class="form-control" id="new_house_group" name="new_house_group"
+                                                placeholder="Số nhà, tổ" value="">
+                                            <label for="new_house_group">Số nhà, tổ</label>
                                         </div>
                                     </div>
                                 </div>
@@ -366,6 +376,16 @@
 
         let checkoutMapInstance = null;
         let checkoutMapMarker = null;
+        const newHouseGroupInput = document.getElementById('new_house_group');
+
+        function buildCombinedStreetAddress(houseGroup, detailAddress) {
+            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
+            if (cleanHouse && cleanDetail) {
+                return `${cleanHouse}, ${cleanDetail}`;
+            }
+            return cleanHouse || cleanDetail;
+        }
 
         function getCheckoutAddressLevel() {
             const checked = document.querySelector('.checkout-level-radio:checked');
@@ -1003,8 +1023,11 @@
                 formData.append('address_id', addressId.value);
             } else {
                 const level = getCheckoutAddressLevel();
+                const houseGroup = newHouseGroupInput ? newHouseGroupInput.value : '';
+                const detailAddress = document.getElementById('new_address').value;
+                const combinedStreet = buildCombinedStreetAddress(houseGroup, detailAddress);
                 formData.append('address_level', level);
-                formData.append('new_address', document.getElementById('new_address').value);
+                formData.append('new_address', combinedStreet);
                 formData.append('new_ward', document.getElementById('new_ward').value);
                 formData.append('new_district', level === '3_level' ? document.getElementById('new_district').value : '');
                 formData.append('new_city', document.getElementById('new_city').value);
