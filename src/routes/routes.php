@@ -47,6 +47,8 @@ else if ($requestUri === "/api/categories/add") {
     $categoryController->addCategory();
 } elseif ($requestUri === "/api/categories/update") {
     $categoryController->updateCategory();
+} elseif ($requestUri === "/api/categories/toggle-status") {
+    $categoryController->toggleStatus();
 }
 // Order Controller routes
 elseif ($requestUri === "/api/orders/filtered") {

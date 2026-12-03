@@ -19,12 +19,26 @@ class Category
     public function getAll()
     {
         try {
-            $query = "SELECT * FROM " . $this->table;
+            $query = "SELECT * FROM " . $this->table . " ORDER BY Name ASC";
             $stmt = $this->conn->prepare($query);
             $stmt->execute();
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             error_log("Lỗi khi lấy tất cả danh mục: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    // Chỉ lấy thể loại đang hiển thị (Status = 1) — dùng cho option select
+    public function getAllActive()
+    {
+        try {
+            $query = "SELECT * FROM " . $this->table . " WHERE Status = 1 ORDER BY Name ASC";
+            $stmt = $this->conn->prepare($query);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Lỗi khi lấy danh mục active: " . $e->getMessage());
             return [];
         }
     }
@@ -45,7 +59,7 @@ class Category
     public function create($name, $description)
     {
         try {
-            $query = "INSERT INTO " . $this->table . " (Name, Description) VALUES (?, ?)";
+            $query = "INSERT INTO " . $this->table . " (Name, Description, Status) VALUES (?, ?, 1)";
             $stmt = $this->conn->prepare($query);
             return $stmt->execute([$name, $description]);
         } catch (PDOException $e) {
@@ -62,6 +76,18 @@ class Category
             return $stmt->execute([$name, $description, $id]);
         } catch (PDOException $e) {
             error_log("Lỗi khi cập nhật danh mục: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function toggleStatus($id)
+    {
+        try {
+            $query = "UPDATE " . $this->table . " SET Status = 1 - Status WHERE CategoryID = ?";
+            $stmt = $this->conn->prepare($query);
+            return $stmt->execute([$id]);
+        } catch (PDOException $e) {
+            error_log("Lỗi khi toggle status danh mục: " . $e->getMessage());
             return false;
         }
     }

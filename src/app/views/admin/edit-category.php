@@ -29,6 +29,15 @@
                     <button type="button" class="btn btn-primary" id="edit-btn">
                         <i class="fas fa-edit mr-2"></i> Chỉnh sửa
                     </button>
+                    <?php if (($category['Status'] ?? 1) == 1): ?>
+                        <button type="button" class="btn btn-danger ms-2" id="toggle-status-btn" data-status="1">
+                            <i class="fas fa-eye-slash me-1"></i> Ẩn
+                        </button>
+                    <?php else: ?>
+                        <button type="button" class="btn btn-success ms-2" id="toggle-status-btn" data-status="0">
+                            <i class="fas fa-eye me-1"></i> Hiện
+                        </button>
+                    <?php endif; ?>
                 </div>
             </form>
         </div>
@@ -173,4 +182,43 @@
             });
         });
     });
+
+    // ── Ẩn / Hiện thể loại ───────────────────────────────────────
+    const toggleBtn = document.getElementById('toggle-status-btn');
+    if (toggleBtn) {
+        const catId   = <?= intval($category['CategoryID']) ?>;
+        const catName = <?= json_encode($category['Name']) ?>;
+
+        toggleBtn.addEventListener('click', function () {
+            const current = parseInt(this.dataset.status);
+            const action  = current === 1 ? 'ẩn' : 'hiển thị lại';
+            showConfirmation(
+                `Xác nhận ${action} thể loại`,
+                `Bạn có chắc chắn muốn ${action} thể loại "<strong>${catName}</strong>"?`,
+                function () {
+                    const loading = Swal.fire({
+                        title: 'Đang xử lý...', allowOutsideClick: false,
+                        showConfirmButton: false, didOpen: () => Swal.showLoading()
+                    });
+                    fetch('/api/categories/toggle-status', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: catId })
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        loading.close();
+                        if (data.success) {
+                            Swal.fire({ title: 'Thành công', text: data.message, icon: 'success',
+                                confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                                .then(() => window.location.reload());
+                        } else {
+                            showError('Lỗi', data.message);
+                        }
+                    })
+                    .catch(() => { loading.close(); showError('Lỗi', 'Đã xảy ra lỗi, vui lòng thử lại.'); });
+                }
+            );
+        });
+    }
 </script>

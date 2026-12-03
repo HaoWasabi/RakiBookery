@@ -99,7 +99,7 @@ class AdminController extends BaseController
 
         $this->data['categories'] = $useMock
             ? MockBookData::getCategories()
-            : $this->categoryModel->getAll();
+            : $this->categoryModel->getAllActive();
 
         $this->data['useMock'] = $useMock;
 
@@ -115,7 +115,7 @@ class AdminController extends BaseController
         $this->checkAdminAuth();
 
         $this->data['categories'] =
-            $this->categoryModel->getAll();
+            $this->categoryModel->getAllActive();
 
         // THÊM MỚI: Trang thêm mới chưa có thể loại bổ sung nào
         $this->data['extraCategoryIds'] = [];
@@ -145,7 +145,7 @@ class AdminController extends BaseController
         }
 
         $this->data['categories'] =
-            $this->categoryModel->getAll();
+            $this->categoryModel->getAllActive();
 
         // THÊM MỚI: Lấy danh sách CategoryID bổ sung để pre-check checkbox trong form
         $extraCategories = $this->bookModel->getExtraCategories($id);

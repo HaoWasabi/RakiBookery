@@ -135,4 +135,37 @@ class CategoryController extends BaseController
             ]);
         }
     }
+
+    public function toggleStatus()
+    {
+        $this->requireAdmin();
+        $this->requirePost();
+
+        $data = $this->getRequestData();
+        $id = (int) ($data['id'] ?? 0);
+
+        if ($id <= 0) {
+            $this->responseJson(['success' => false, 'message' => 'Dữ liệu không hợp lệ']);
+            return;
+        }
+
+        $category = $this->categoryModel->getCategoryById($id);
+        if (!$category) {
+            $this->responseJson(['success' => false, 'message' => 'Không tìm thấy thể loại']);
+            return;
+        }
+
+        $result = $this->categoryModel->toggleStatus($id);
+        $newStatus = $category['Status'] == 1 ? 0 : 1;
+
+        if ($result) {
+            $this->responseJson([
+                'success' => true,
+                'message' => $newStatus == 1 ? 'Thể loại đã được hiển thị' : 'Thể loại đã được ẩn',
+                'newStatus' => $newStatus
+            ]);
+        } else {
+            $this->responseJson(['success' => false, 'message' => 'Thao tác thất bại. Vui lòng thử lại.']);
+        }
+    }
 }

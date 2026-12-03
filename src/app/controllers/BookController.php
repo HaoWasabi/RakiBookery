@@ -160,7 +160,7 @@ class BookController extends BaseController
             } else {
                 $books = $this->bookModel->getAllBooks();
             }
-            $categories = $this->categoryModel->getAll();
+            $categories = $this->categoryModel->getAllActive();
         }
 
         $this->presignImageUrls($books);
