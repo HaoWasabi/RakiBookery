@@ -89,13 +89,30 @@ class UserController extends BaseController
             'Address',
             'City',
             'District',
-            'Ward'
+            'Ward',
+            'AddressLevel',
+            'Latitude',
+            'Longitude'
         ];
 
         $updateData = [];
 
         foreach ($allowedFields as $field) {
             if (isset($data[$field])) {
+                if (in_array($field, ['Latitude', 'Longitude'], true)) {
+                    if ($data[$field] === '' || $data[$field] === null) {
+                        $updateData[$field] = null;
+                    } elseif (is_numeric($data[$field])) {
+                        $updateData[$field] = (float) $data[$field];
+                    } else {
+                        $this->responseJson([
+                            'success' => false,
+                            'message' => 'Tọa độ bản đồ không hợp lệ'
+                        ], 400);
+                    }
+                    continue;
+                }
+
                 if (!is_string($data[$field])) {
                     $this->responseJson([
                         'success' => false,
@@ -136,11 +153,57 @@ class UserController extends BaseController
             }
         }
 
-        // Giữ lại các trường địa chỉ hiện tại khi chỉ cập nhật một phần.
-        $addressFields = ['Address', 'City', 'District', 'Ward'];
+        if (isset($updateData['AddressLevel']) && !in_array($updateData['AddressLevel'], ['2_level', '3_level'], true)) {
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Loại cấp địa chỉ không hợp lệ'
+            ], 400);
+        }
+
+        $addressFields = ['Address', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
 
         if (array_intersect($addressFields, array_keys($updateData))) {
-            foreach ($addressFields as $field) {
+            $level = $updateData['AddressLevel'] ?? ($currentUser['AddressLevel'] ?? '3_level');
+            $updateData['AddressLevel'] = $level;
+
+            $addrVal = $updateData['Address'] ?? ($currentUser['Address'] ?? '');
+            $cityVal = $updateData['City'] ?? ($currentUser['City'] ?? '');
+            $districtVal = $updateData['District'] ?? ($currentUser['District'] ?? '');
+            $wardVal = $updateData['Ward'] ?? ($currentUser['Ward'] ?? '');
+
+            if ($addrVal === '') {
+                $this->responseJson([
+                    'success' => false,
+                    'message' => 'Vui lòng nhập địa chỉ chi tiết'
+                ], 400);
+            }
+
+            if ($cityVal === '') {
+                $this->responseJson([
+                    'success' => false,
+                    'message' => 'Vui lòng nhập Tỉnh/Thành phố'
+                ], 400);
+            }
+
+            if ($level === '3_level' && $districtVal === '') {
+                $this->responseJson([
+                    'success' => false,
+                    'message' => 'Vui lòng nhập Quận/Huyện cho địa chỉ 3 cấp'
+                ], 400);
+            }
+
+            if ($wardVal === '') {
+                $this->responseJson([
+                    'success' => false,
+                    'message' => 'Vui lòng nhập Phường/Xã'
+                ], 400);
+            }
+
+            if ($level === '2_level') {
+                $updateData['District'] = '';
+            }
+
+            foreach (['Address', 'City', 'District', 'Ward', 'Latitude', 'Longitude'] as $field) {
                 if (!array_key_exists($field, $updateData)) {
                     $updateData[$field] = $currentUser[$field] ?? null;
                 }
@@ -461,7 +524,6 @@ class UserController extends BaseController
             ], 404);
         }
 
-        // Admin không được phép cập nhật thông tin của admin khác
         if ($currentUser['Role'] === 'admin' && $currentUser['UserID'] != $_SESSION['UserID']) {
             $this->responseJson([
                 'success' => false,
@@ -478,13 +540,23 @@ class UserController extends BaseController
             'Address',
             'City',
             'District',
-            'Ward'
+            'Ward',
+            'AddressLevel',
+            'Latitude',
+            'Longitude'
         ];
 
         $updateData = [];
 
         foreach ($allowedFields as $field) {
             if (isset($userData[$field])) {
+                if (in_array($field, ['Latitude', 'Longitude'], true)) {
+                    $updateData[$field] = ($userData[$field] === '' || $userData[$field] === null)
+                        ? null
+                        : (is_numeric($userData[$field]) ? (float) $userData[$field] : null);
+                    continue;
+                }
+
                 if (!is_string($userData[$field])) {
                     $this->responseJson([
                         'success' => false,
@@ -555,7 +627,7 @@ class UserController extends BaseController
             ], 400);
         }
 
-        $addressFields = ['Address', 'City', 'District', 'Ward'];
+        $addressFields = ['Address', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
 
         if (array_intersect($addressFields, array_keys($updateData))) {
             foreach ($addressFields as $field) {

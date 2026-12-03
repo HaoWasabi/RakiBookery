@@ -7,7 +7,8 @@ class User extends BaseModel
     {
         try {
             $query = "SELECT u.UserID, u.Name, u.Email, u.Role, u.Phone, u.Status, 
-                             a.AddressID, a.Address, a.City, a.District, a.Ward 
+                             a.AddressID, a.Address, a.City, a.District, a.Ward,
+                             a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u 
                       LEFT JOIN address a ON u.AddressID = a.AddressID 
                       WHERE u.UserID = ?";
@@ -27,6 +28,7 @@ class User extends BaseModel
             return false;
         }
     }
+
     public function updateUser($userId, $userData)
     {
         try {
@@ -35,7 +37,19 @@ class User extends BaseModel
             // Kiểm tra và cập nhật địa chỉ
             $addressId = null;
 
-            if (isset($userData['Address']) || isset($userData['City']) || isset($userData['District']) || isset($userData['Ward'])) {
+            if (
+                isset($userData['Address']) ||
+                isset($userData['City']) ||
+                isset($userData['District']) ||
+                isset($userData['Ward']) ||
+                isset($userData['AddressLevel']) ||
+                isset($userData['Latitude']) ||
+                isset($userData['Longitude'])
+            ) {
+                $addressLevel = $userData['AddressLevel'] ?? '3_level';
+                $latitude = $userData['Latitude'] ?? null;
+                $longitude = $userData['Longitude'] ?? null;
+
                 // Lấy thông tin user hiện tại để kiểm tra AddressID
                 $stmt = $this->conn->prepare("SELECT AddressID FROM user WHERE UserID = ?");
                 $stmt->execute([$userId]);
@@ -44,22 +58,35 @@ class User extends BaseModel
                 if ($user && $user['AddressID']) {
                     // Cập nhật địa chỉ hiện có
                     $addressId = $user['AddressID'];
-                    $stmt = $this->conn->prepare("UPDATE address SET Address = ?, City = ?, District = ?, Ward = ? WHERE AddressID = ?");
+                    $stmt = $this->conn->prepare(
+                        "UPDATE address 
+                         SET Address = ?, City = ?, District = ?, Ward = ?, AddressLevel = ?, Latitude = ?, Longitude = ? 
+                         WHERE AddressID = ?"
+                    );
                     $stmt->execute([
                         $userData['Address'] ?? null,
                         $userData['City'] ?? null,
                         $userData['District'] ?? null,
                         $userData['Ward'] ?? null,
+                        $addressLevel,
+                        $latitude,
+                        $longitude,
                         $addressId
                     ]);
                 } else {
                     // Tạo địa chỉ mới
-                    $stmt = $this->conn->prepare("INSERT INTO address (Address, City, District, Ward) VALUES (?, ?, ?, ?)");
+                    $stmt = $this->conn->prepare(
+                        "INSERT INTO address (Address, City, District, Ward, AddressLevel, Latitude, Longitude) 
+                         VALUES (?, ?, ?, ?, ?, ?, ?)"
+                    );
                     $stmt->execute([
                         $userData['Address'] ?? null,
                         $userData['City'] ?? null,
                         $userData['District'] ?? null,
-                        $userData['Ward'] ?? null
+                        $userData['Ward'] ?? null,
+                        $addressLevel,
+                        $latitude,
+                        $longitude
                     ]);
                     $addressId = $this->conn->lastInsertId();
                 }
@@ -69,7 +96,6 @@ class User extends BaseModel
             $updateFields = [];
             $params = [];
 
-            // Kiểm tra từng trường có thể cập nhật
             if (isset($userData['Name'])) {
                 $updateFields[] = "Name = ?";
                 $params[] = $userData['Name'];
@@ -85,7 +111,6 @@ class User extends BaseModel
                 $params[] = $userData['Phone'];
             }
 
-            // Nếu có mật khẩu mới, cập nhật mật khẩu
             if (isset($userData['Password']) && !empty($userData['Password'])) {
                 $updateFields[] = "Password = ?";
                 $params[] = password_hash($userData['Password'], PASSWORD_BCRYPT);
@@ -96,7 +121,6 @@ class User extends BaseModel
                 $params[] = $addressId;
             }
 
-            // Nếu có trường cần cập nhật
             if (!empty($updateFields)) {
                 $query = "UPDATE user SET " . implode(", ", $updateFields) . " WHERE UserID = ?";
                 $params[] = $userId;
@@ -124,6 +148,7 @@ class User extends BaseModel
             return false;
         }
     }
+
     public function unlockUser($userId)
     {
         try {
@@ -139,14 +164,13 @@ class User extends BaseModel
     {
         try {
             $query = "SELECT u.UserID, u.Name, u.Email, u.Role, u.Phone, u.Status, 
-                             a.Address, a.City, a.District, a.Ward
+                             a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u
                       LEFT JOIN address a ON u.AddressID = a.AddressID
                       WHERE 1=1";
 
             $params = [];
 
-            // Thêm các điều kiện lọc
             if (isset($filters['role']) && !empty($filters['role'])) {
                 $query .= " AND u.Role = ?";
                 $params[] = $filters['role'];
@@ -176,6 +200,7 @@ class User extends BaseModel
             return [];
         }
     }
+
     public function emailExists($email, $excludeUserId = null)
     {
         try {
@@ -196,6 +221,7 @@ class User extends BaseModel
             return false;
         }
     }
+
     public function phoneExists($phone, $excludeUserId = null)
     {
         try {
@@ -217,19 +243,16 @@ class User extends BaseModel
         }
     }
 
-    // Method to check if email exists for another user (used during edit)
     public function emailExistsForOtherUser($email, $userId)
     {
         return $this->emailExists($email, $userId);
     }
 
-    // Method to check if phone exists for another user (used during edit)
     public function phoneExistsForOtherUser($phone, $userId)
     {
         return $this->phoneExists($phone, $userId);
     }
 
-    // Get total number of users
     public function getTotalUsers()
     {
         try {
@@ -242,7 +265,6 @@ class User extends BaseModel
         }
     }
 
-    // Count admin active
     public function countAdmin()
     {
         try {
@@ -255,12 +277,11 @@ class User extends BaseModel
         }
     }
 
-    // Get filtered users with pagination
     public function getFilteredUsers($offset, $limit, $search = '', $role = '', $status = '')
     {
         try {
             $query = "SELECT u.UserID, u.Name, u.Email, u.Role, u.Phone, u.Status, 
-                      a.Address, a.City, a.District, a.Ward
+                      a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u
                       LEFT JOIN address a ON u.AddressID = a.AddressID
                       WHERE 1=1";
@@ -285,7 +306,6 @@ class User extends BaseModel
                 $params[] = (int) $status;
             }
     
-            // Truyền trực tiếp offset và limit
             $query .= " ORDER BY u.UserID DESC LIMIT " . (int) $offset . ", " . (int) $limit;
     
             $stmt = $this->conn->prepare($query);
@@ -295,9 +315,8 @@ class User extends BaseModel
             error_log("Lỗi lấy danh sách người dùng: " . $e->getMessage());
             return [];
         }
-    }    
+    }
 
-    // Count filtered users (for pagination)
     public function countFilteredUsers($search = '', $role = '', $status = '')
     {
         try {
@@ -331,7 +350,6 @@ class User extends BaseModel
         }
     }
 
-    // Toggle user status (active/inactive)
     public function toggleUserStatus($userId)
     {
         try {
@@ -349,29 +367,31 @@ class User extends BaseModel
         }
     }
 
-    // Add a new user
     public function addUser($userData): mixed
     {
         try {
             $this->conn->beginTransaction();
 
-            // Create address if provided
             $addressId = null;
             if (!empty($userData['Address'])) {
-                $stmt = $this->conn->prepare("INSERT INTO address (Address, City, District, Ward) VALUES (?, ?, ?, ?)");
+                $stmt = $this->conn->prepare(
+                    "INSERT INTO address (Address, City, District, Ward, AddressLevel, Latitude, Longitude) 
+                     VALUES (?, ?, ?, ?, ?, ?, ?)"
+                );
                 $stmt->execute([
                     $userData['Address'] ?? null,
                     $userData['City'] ?? null,
                     $userData['District'] ?? null,
-                    $userData['Ward'] ?? null
+                    $userData['Ward'] ?? null,
+                    $userData['AddressLevel'] ?? '3_level',
+                    $userData['Latitude'] ?? null,
+                    $userData['Longitude'] ?? null
                 ]);
                 $addressId = $this->conn->lastInsertId();
             }
 
-            // Hash the password
             $hashedPassword = password_hash($userData['Password'], PASSWORD_BCRYPT);
 
-            // Insert the user
             $stmt = $this->conn->prepare("INSERT INTO user (Name, Email, Password, Phone, Role, Status, AddressID) VALUES (?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([
                 $userData['Name'],

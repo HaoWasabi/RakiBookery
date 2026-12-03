@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../../config/database.php';
 
-
 class Order
 {
     private $conn;
@@ -16,23 +15,20 @@ class Order
         }
     }
 
-    // Transaction helpers dùng cho controller
     public function beginTransaction(): void   { $this->conn->beginTransaction(); }
     public function commit(): void             { $this->conn->commit(); }
     public function rollBack(): void           { if ($this->conn->inTransaction()) $this->conn->rollBack(); }
 
-    // 1. Hàm tạo đơn hàng
     public function createOrder($userId, $totalAmount, $addressId, $paymentMethodId, $promoId = null, $originalAmount = null)
     {
         try {
-            // Nếu không truyền originalAmount thì mặc định bằng totalAmount (không có promo)
             if ($originalAmount === null) {
                 $originalAmount = $totalAmount;
             }
             $stmt = $this->conn->prepare("
-            INSERT INTO `order` (UserID, TotalAmount, OriginalAmount, AddressID, PaymentMethodID, PromoID) 
-            VALUES (?, ?, ?, ?, ?, ?)
-        ");
+                INSERT INTO `order` (UserID, TotalAmount, OriginalAmount, AddressID, PaymentMethodID, PromoID) 
+                VALUES (?, ?, ?, ?, ?, ?)
+            ");
             $stmt->execute([$userId, $totalAmount, $originalAmount, $addressId, $paymentMethodId, $promoId]);
             return $this->conn->lastInsertId();
         } catch (PDOException $e) {
@@ -41,11 +37,9 @@ class Order
         }
     }
 
-    // 2. Hàm cập nhật trạng thái đơn hàng
     public function updateOrderStatus($orderId, $newStatus, $userId = null)
     {
         try {
-            // Kiểm tra đơn hàng hiện tại (có điều kiện user nếu có)
             $query = "SELECT Status FROM `order` WHERE OrderID = ?";
             $params = [$orderId];
 
@@ -64,7 +58,6 @@ class Order
             if ($order['Status'] === 'delivered_success' && $newStatus === 'canceled')
                 return false;
 
-            // Cập nhật trạng thái đơn hàng
             $stmt = $this->conn->prepare("UPDATE `order` SET Status = ? WHERE OrderID = ?" . ($userId !== null ? " AND UserID = ?" : ""));
             $params = [$newStatus, $orderId];
             if ($userId !== null)
@@ -77,35 +70,35 @@ class Order
         }
     }
 
-
-    // 3. Hàm lấy tất cả đơn hàng
     public function getAllOrders()
     {
         try {
             $stmt = $this->conn->prepare("
-            SELECT o.*, a.Address, a.City, a.District, a.Ward ,u.Name
-            FROM `order` o
-            JOIN address a ON o.AddressID = a.AddressID
-            JOIN user u on u.AddressID=O.AddressId
-            ORDER BY o.OrderDate DESC
-        ");
+                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                FROM `order` o
+                JOIN address a ON o.AddressID = a.AddressID
+                JOIN user u ON o.UserID = u.UserID
+                ORDER BY o.OrderDate DESC
+            ");
+            $stmt->execute();
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             error_log("Lỗi lấy danh sách đơn hàng: " . $e->getMessage());
             return [];
         }
     }
+
     public function getAllOrderOfCustomer($userId)
     {
         try {
             $stmt = $this->conn->prepare("
-            SELECT o.*, a.Address, a.City, a.District, a.Ward ,u.Name,o.Status
-            FROM `order` o
-            JOIN address a ON o.AddressID = a.AddressID
-            JOIN user u on u.AddressID=O.AddressId
-            Where o.UserID = ?
-            ORDER BY o.OrderDate DESC
-        ");
+                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                FROM `order` o
+                JOIN address a ON o.AddressID = a.AddressID
+                JOIN user u ON o.UserID = u.UserID
+                WHERE o.UserID = ?
+                ORDER BY o.OrderDate DESC
+            ");
             $stmt->execute([$userId]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
@@ -114,17 +107,16 @@ class Order
         }
     }
 
-    // 4. Hàm lọc đơn hàng theo tiêu chí
     public function filterOrders($status = null, $startDate = null, $endDate = null, $city = null, $district = null)
     {
         try {
             $query = "
-            SELECT o.*, a.Address, a.City, a.District, a.Ward ,u.Name
-            FROM `order` o
-            JOIN address a ON o.AddressID = a.AddressID
-            JOIN user u on u.AddressID=O.AddressId
-            WHERE 1=1
-        ";
+                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                FROM `order` o
+                JOIN address a ON o.AddressID = a.AddressID
+                JOIN user u ON o.UserID = u.UserID
+                WHERE 1=1
+            ";
 
             $params = [];
 
@@ -139,12 +131,14 @@ class Order
             }
             if ($city) {
                 $query .= " AND a.City LIKE ?";
-                $params[] = "%{$city}%"; // Thêm ký tự % để tìm kiếm chứa chuỗi
+                $params[] = "%{$city}%";
             }
             if ($district) {
                 $query .= " AND a.District LIKE ?";
                 $params[] = "%{$district}%";
             }
+
+            $query .= " ORDER BY o.OrderDate DESC";
 
             $stmt = $this->conn->prepare($query);
             $stmt->execute($params);
@@ -155,8 +149,6 @@ class Order
         }
     }
 
-
-    // Get top customers by order value
     public function getTopCustomers($startDate, $endDate, $limit = 5)
     {
         try {
@@ -231,10 +223,10 @@ class Order
         }
     }
 
-        public function getTopCustomersWithOrders($startDate, $endDate, $limit = 5)
-        {
-            try {
-                $query = "
+    public function getTopCustomersWithOrders($startDate, $endDate, $limit = 5)
+    {
+        try {
+            $query = "
                 SELECT 
                     u.UserID, u.Name, u.Email, u.Phone,
                     COUNT(DISTINCT o.OrderID) AS OrderCount,
@@ -242,86 +234,82 @@ class Order
                 FROM user u
                 JOIN `order` o ON u.UserID = o.UserID
                 WHERE o.Status = 'delivered_success'
-                ";
-        
-                $params = [];
-        
-                if (!empty($startDate)) {
-                    $query .= " AND o.OrderDate >= ?";
-                    $params[] = $startDate;
-                }
-        
-                if (!empty($endDate)) {
-                    $query .= " AND o.OrderDate <= ?";
-                    $params[] = $endDate;
-                }
-        
-                $query .= "
+            ";
+    
+            $params = [];
+    
+            if (!empty($startDate)) {
+                $query .= " AND o.OrderDate >= ?";
+                $params[] = $startDate;
+            }
+    
+            if (!empty($endDate)) {
+                $query .= " AND o.OrderDate <= ?";
+                $params[] = $endDate;
+            }
+    
+            $query .= "
                 GROUP BY u.UserID, u.Name, u.Email, u.Phone
                 ORDER BY TotalAmount DESC
-                LIMIT $limit";  // Sửa LIMIT để nối trực tiếp giá trị của $limit vào câu truy vấn
-        
-                $stmt = $this->conn->prepare($query);
-                $stmt->execute($params);
-                $topCustomers = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
-                // Query đơn hàng từng khách
-                foreach ($topCustomers as &$customer) {
-                    $orderQuery = "
+                LIMIT $limit";
+    
+            $stmt = $this->conn->prepare($query);
+            $stmt->execute($params);
+            $topCustomers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+            foreach ($topCustomers as &$customer) {
+                $orderQuery = "
                     SELECT o.OrderID, o.OrderDate, o.TotalAmount, o.Status
                     FROM `order` o
                     WHERE o.UserID = ? AND o.Status = 'delivered_success'
                 ";
-        
-                    $orderParams = [$customer['UserID']];
-        
-                    if (!empty($startDate)) {
-                        $orderQuery .= " AND o.OrderDate >= ?";
-                        $orderParams[] = $startDate;
-                    }
-        
-                    if (!empty($endDate)) {
-                        $orderQuery .= " AND o.OrderDate <= ?";
-                        $orderParams[] = $endDate;
-                    }
-        
-                    $orderQuery .= " ORDER BY o.OrderDate DESC";
-        
-                    $orderStmt = $this->conn->prepare($orderQuery);
-                    $orderStmt->execute($orderParams);
-                    $customer['Orders'] = $orderStmt->fetchAll(PDO::FETCH_ASSOC);
+    
+                $orderParams = [$customer['UserID']];
+    
+                if (!empty($startDate)) {
+                    $orderQuery .= " AND o.OrderDate >= ?";
+                    $orderParams[] = $startDate;
                 }
-        
-                return $topCustomers;
-            } catch (PDOException $e) {
-                error_log("Lỗi lấy top khách hàng kèm đơn hàng: " . $e->getMessage());
-                return [];
+    
+                if (!empty($endDate)) {
+                    $orderQuery .= " AND o.OrderDate <= ?";
+                    $orderParams[] = $endDate;
+                }
+    
+                $orderQuery .= " ORDER BY o.OrderDate DESC";
+    
+                $orderStmt = $this->conn->prepare($orderQuery);
+                $orderStmt->execute($orderParams);
+                $customer['Orders'] = $orderStmt->fetchAll(PDO::FETCH_ASSOC);
             }
-        }    
-
+    
+            return $topCustomers;
+        } catch (PDOException $e) {
+            error_log("Lỗi lấy top khách hàng kèm đơn hàng: " . $e->getMessage());
+            return [];
+        }
+    }
 
     public function getOrderById($orderId, $userId = null)
     {
         try {
-            // Lấy thông tin đơn hàng + User + Promo
             $sql = "
-                    SELECT 
-                        o.OrderID, o.OrderDate, o.Status, o.TotalAmount, o.OriginalAmount,
-                        u.UserID, u.Name AS UserName, u.Email, u.Phone,
-                        a.Address, a.City, a.District, a.Ward,
-                        pm.Name AS PaymentMethod,
-                        p.PromoID, p.Name AS PromoName, p.Discounted AS PromoDiscounted
-                    FROM `order` o
-                    JOIN user u ON o.UserID = u.UserID
-                    JOIN address a ON o.AddressID = a.AddressID
-                    JOIN paymentmethod pm ON o.PaymentMethodID = pm.PaymentMethodID
-                    LEFT JOIN promo p ON o.PromoID = p.PromoID
-                    WHERE o.OrderID = ?
-                    ";
+                SELECT 
+                    o.OrderID, o.OrderDate, o.Status, o.TotalAmount, o.OriginalAmount,
+                    u.UserID, u.Name AS UserName, u.Email, u.Phone,
+                    a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
+                    pm.Name AS PaymentMethod,
+                    p.PromoID, p.Name AS PromoName, p.Discounted AS PromoDiscounted
+                FROM `order` o
+                JOIN user u ON o.UserID = u.UserID
+                JOIN address a ON o.AddressID = a.AddressID
+                JOIN paymentmethod pm ON o.PaymentMethodID = pm.PaymentMethodID
+                LEFT JOIN promo p ON o.PromoID = p.PromoID
+                WHERE o.OrderID = ?
+            ";
 
             $params = [$orderId];
 
-            // Nếu có userId thì thêm điều kiện
             if ($userId) {
                 $sql .= " AND o.UserID = ?";
                 $params[] = $userId;
@@ -332,14 +320,13 @@ class Order
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$order) {
-                return null; // Không tìm thấy đơn hàng
+                return null;
             }
 
-            // Lấy danh sách sản phẩm trong đơn hàng
             $stmt = $this->conn->prepare("
                 SELECT 
                     od.ProductID, b.Name AS ProductName, b.Author, b.ImageURL,
-                    od.Quantity, od.Price , c.Name AS Category
+                    od.Quantity, od.Price, c.Name AS Category
                 FROM orderdetail od
                 JOIN book b ON od.ProductID = b.BookID
                 JOIN category c ON b.CategoryID = c.CategoryID
@@ -348,7 +335,6 @@ class Order
             $stmt->execute([$orderId]);
             $orderDetails = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            // Gộp thông tin đơn hàng và chi tiết đơn hàng
             $order['OrderDetails'] = $orderDetails;
 
             return $order;
@@ -360,7 +346,6 @@ class Order
 
     public function getFilteredOrdersOfCustomer($userId)
     {
-        // Set up filters
         $filters = [
             'orderID' => $_GET['orderID'] ?? '',
             'Status' => $_GET['Status'] ?? '',
@@ -369,27 +354,26 @@ class Order
         ];
 
         try {
-            $query = "SELECT o.*, a.Address, a.City, a.District, a.Ward, u.Name
-                      FROM `order` o
-                      JOIN address a ON o.AddressID = a.AddressID
-                      JOIN user u ON u.UserID = o.UserID
-                      WHERE o.UserID = ?";
+            $query = "
+                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                FROM `order` o
+                JOIN address a ON o.AddressID = a.AddressID
+                JOIN user u ON u.UserID = o.UserID
+                WHERE o.UserID = ?
+            ";
 
             $params = [$userId];
 
-            // Filter by order ID if provided
             if (!empty($filters['orderID'])) {
                 $query .= " AND o.OrderID LIKE ?";
                 $params[] = "%" . $filters['orderID'] . "%";
             }
 
-            // Filter by status if provided
             if (!empty($filters['Status'])) {
                 $query .= " AND o.Status = ?";
                 $params[] = $filters['Status'];
             }
 
-            // Filter by date range if provided
             if (!empty($filters['startDate'])) {
                 $query .= " AND DATE(o.OrderDate) >= ?";
                 $params[] = $filters['startDate'];
@@ -400,7 +384,6 @@ class Order
                 $params[] = $filters['endDate'];
             }
 
-            // Order by most recent
             $query .= " ORDER BY o.OrderDate DESC";
 
             $stmt = $this->conn->prepare($query);
@@ -412,7 +395,6 @@ class Order
         }
     }
 
-    // Get total number of orders
     public function getTotalOrders()
     {
         try {
@@ -425,7 +407,6 @@ class Order
         }
     }
 
-    // Get total revenue from successful orders
     public function getTotalRevenue()
     {
         try {
@@ -438,26 +419,25 @@ class Order
         }
     }
 
-    // Get orders by category for dashboard chart
     public function getOrdersByCategory($limit = 5)
     {
         try {
             $query = "
-            SELECT 
-                c.CategoryID,
-                c.Name AS Category,
-                COUNT(DISTINCT o.OrderID) AS OrderCount,
-                SUM(od.Quantity) AS ItemCount,
-                SUM(od.Quantity * IFNULL(od.Price, 0)) AS TotalAmount
-            FROM orderdetail od
-            JOIN `order` o ON od.OrderID = o.OrderID 
-                AND o.Status = 'delivered_success'
-            JOIN book b ON od.ProductID = b.BookID
-            JOIN category c ON b.CategoryID = c.CategoryID
-            GROUP BY c.CategoryID
-            ORDER BY TotalAmount DESC
-            LIMIT :limit
-        ";
+                SELECT 
+                    c.CategoryID,
+                    c.Name AS Category,
+                    COUNT(DISTINCT o.OrderID) AS OrderCount,
+                    SUM(od.Quantity) AS ItemCount,
+                    SUM(od.Quantity * IFNULL(od.Price, 0)) AS TotalAmount
+                FROM orderdetail od
+                JOIN `order` o ON od.OrderID = o.OrderID 
+                    AND o.Status = 'delivered_success'
+                JOIN book b ON od.ProductID = b.BookID
+                JOIN category c ON b.CategoryID = c.CategoryID
+                GROUP BY c.CategoryID
+                ORDER BY TotalAmount DESC
+                LIMIT :limit
+            ";
 
             $stmt = $this->conn->prepare($query);
             $stmt->bindValue(':limit', (int) $limit, PDO::PARAM_INT);
@@ -469,7 +449,6 @@ class Order
         }
     }
 
-    // Get orders by category with time period filter for dashboard pie chart
     public function getOrdersByCategoryByPeriod($timePeriod = 'all')
     {
         try {
@@ -491,20 +470,20 @@ class Order
             }
 
             $query = "
-            SELECT 
-                c.CategoryID,
-                c.Name AS Category,
-                COUNT(DISTINCT o.OrderID) AS OrderCount,
-                SUM(od.Quantity) AS ItemCount,
-                SUM(od.Quantity * IFNULL(od.Price, 0)) AS TotalAmount
-            FROM orderdetail od
-            JOIN `order` o ON od.OrderID = o.OrderID
-            JOIN book b ON od.ProductID = b.BookID
-            JOIN category c ON b.CategoryID = c.CategoryID
-            WHERE o.Status = 'delivered_success'
-            {$dateCondition}
-            GROUP BY c.CategoryID
-            ORDER BY TotalAmount DESC
+                SELECT 
+                    c.CategoryID,
+                    c.Name AS Category,
+                    COUNT(DISTINCT o.OrderID) AS OrderCount,
+                    SUM(od.Quantity) AS ItemCount,
+                    SUM(od.Quantity * IFNULL(od.Price, 0)) AS TotalAmount
+                FROM orderdetail od
+                JOIN `order` o ON od.OrderID = o.OrderID
+                JOIN book b ON od.ProductID = b.BookID
+                JOIN category c ON b.CategoryID = c.CategoryID
+                WHERE o.Status = 'delivered_success'
+                {$dateCondition}
+                GROUP BY c.CategoryID
+                ORDER BY TotalAmount DESC
             ";
 
             $stmt = $this->conn->prepare($query);
@@ -516,7 +495,6 @@ class Order
         }
     }
 
-    // Get monthly revenue for dashboard chart
     public function getRevenueByMonth()
     {
         try {
@@ -541,7 +519,6 @@ class Order
         }
     }
 
-    // Get monthly revenue for a specific year
     public function getRevenueByMonthForYear($year)
     {
         try {
@@ -562,7 +539,6 @@ class Order
             $stmt->execute();
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            // Đảm bảo có đủ 12 tháng trong kết quả
             $fullYearData = [];
             for ($i = 1; $i <= 12; $i++) {
                 $month = str_pad($i, 2, '0', STR_PAD_LEFT);
@@ -592,26 +568,25 @@ class Order
         }
     }
 
-    // Get filtered orders with pagination for admin panel
     public function getFilteredOrders($offset = '', $limit = '', $paymentmethodID = '', $status = '', $startDate = '', $endDate = '', $city = '', $district = '')
     {
         try {
             $query = "
-            SELECT
-                o.*, a.Address, a.City, a.District, a.Ward,
-                u.Name, u.Email, u.Phone,
-                pm.Name AS PaymentMethod,
-                EXISTS (
-                    SELECT 1
-                    FROM book_reviews br
-                    WHERE br.OrderID = o.OrderID
-                ) AS HasReviews
-            FROM `order` o
-            JOIN address a ON o.AddressID = a.AddressID
-            JOIN user u ON o.UserID = u.UserID
-            JOIN paymentmethod pm ON o.PaymentMethodID = pm.PaymentMethodID
-            WHERE 1=1
-        ";
+                SELECT
+                    o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
+                    u.Name, u.Email, u.Phone,
+                    pm.Name AS PaymentMethod,
+                    EXISTS (
+                        SELECT 1
+                        FROM book_reviews br
+                        WHERE br.OrderID = o.OrderID
+                    ) AS HasReviews
+                FROM `order` o
+                JOIN address a ON o.AddressID = a.AddressID
+                JOIN user u ON o.UserID = u.UserID
+                JOIN paymentmethod pm ON o.PaymentMethodID = pm.PaymentMethodID
+                WHERE 1=1
+            ";
 
             $params = [];
 
@@ -649,10 +624,12 @@ class Order
 
             $query .= " ORDER BY o.OrderDate DESC";
 
-            if (!empty($offset) && !empty($limit)) {
+            if ($limit !== '') {
+                $safeOffset = max(0, (int) $offset);
+                $safeLimit = max(1, (int) $limit);
                 $query .= " LIMIT ?, ?";
-                $params[] = (int) $offset;
-                $params[] = (int) $limit;
+                $params[] = $safeOffset;
+                $params[] = $safeLimit;
             }
 
             $stmt = $this->conn->prepare($query);
@@ -664,7 +641,6 @@ class Order
         }
     }
 
-    // Count filtered orders for pagination
     public function countFilteredOrders($status = '', $startDate = '', $endDate = '', $city = '', $district = '', $ward = '')
     {
         try {
@@ -718,7 +694,6 @@ class Order
         }
     }
 
-    // Get order details for a specific order
     public function getOrderDetailsByOrderId($orderId)
     {
         try {
@@ -754,7 +729,6 @@ class Order
         }
     }
 
-    // Count orders by status
     public function countOrdersByStatus($status)
     {
         try {
@@ -768,7 +742,6 @@ class Order
         }
     }
 
-    // Get recent orders for dashboard with limit
     public function getRecentOrders($limit = 5)
     {
         try {
