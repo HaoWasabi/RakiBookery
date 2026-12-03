@@ -59,40 +59,38 @@
                                 $hasAddress = !empty($user['Address'])
                                     && !empty($user['City'])
                                     && !empty($user['Ward']);
-                                if ($hasAddress): ?>
-                                    <button type="button" class="btn btn-sm btn-outline-danger" id="newAddressBtn">
-                                        <i class="fas fa-edit me-1"></i>Nhập địa chỉ mới
-                                    </button>
-                                <?php endif; ?>
+                                ?>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="newAddressBtn"
+                                    <?= $hasAddress ? '' : 'style="display:none;"' ?>>
+                                    <i class="fas fa-edit me-1"></i>Nhập địa chỉ mới
+                                </button>
                             </div>
 
                             <!-- Existing Address Display -->
-                            <?php if ($hasAddress): ?>
-                                <div id="displayAddressSection">
-                                    <div class="card bg-light mb-3">
-                                        <div class="card-body">
-                                            <?php
-                                            $fullAddress = [];
-                                            if (!empty($user['HouseNumberGroup']))
-                                                $fullAddress[] = $user['HouseNumberGroup'];
-                                            if (!empty($user['Address']))
-                                                $fullAddress[] = $user['Address'];
-                                            if (!empty($user['Ward']))
-                                                $fullAddress[] = $user['Ward'];
-                                            if (!empty($user['City']))
-                                                $fullAddress[] = $user['City'];
-                                            $combinedAddress = implode(', ', $fullAddress);
-                                            ?>
-                                            <p class="mb-0">
-                                                <i class="fas fa-map-marker-alt me-2 text-danger"></i>
-                                                <?= htmlspecialchars($combinedAddress); ?>
-                                            </p>
-                                            <input type="hidden" name="address_id" id="address_id"
-                                                value="<?= htmlspecialchars($user['AddressID'] ?? '0') ?>">
-                                        </div>
+                            <div id="displayAddressSection" <?= $hasAddress ? '' : 'style="display:none;"' ?>>
+                                <div class="card bg-light mb-3">
+                                    <div class="card-body">
+                                        <?php
+                                        $fullAddress = [];
+                                        if (!empty($user['HouseNumberGroup']))
+                                            $fullAddress[] = $user['HouseNumberGroup'];
+                                        if (!empty($user['Address']))
+                                            $fullAddress[] = $user['Address'];
+                                        if (!empty($user['Ward']))
+                                            $fullAddress[] = $user['Ward'];
+                                        if (!empty($user['City']))
+                                            $fullAddress[] = $user['City'];
+                                        $combinedAddress = implode(', ', $fullAddress);
+                                        ?>
+                                        <p class="mb-0" id="checkoutDefaultAddressText">
+                                            <i class="fas fa-map-marker-alt me-2 text-danger"></i>
+                                            <?= htmlspecialchars($combinedAddress); ?>
+                                        </p>
+                                        <input type="hidden" name="address_id" id="address_id"
+                                            value="<?= htmlspecialchars($user['AddressID'] ?? '0') ?>">
                                     </div>
                                 </div>
-                            <?php endif; ?>
+                            </div>
 
                             <!-- New Address Form -->
                             <div id="newAddressSection" <?= $hasAddress ? 'style="display:none;"' : '' ?>>
@@ -171,13 +169,16 @@
                                     </div>
                                 </div>
 
-                                <?php if ($hasAddress): ?>
-                                    <div class="text-end mb-3">
+                                <div class="d-flex justify-content-end gap-2 mb-3">
+                                    <?php if ($hasAddress): ?>
                                         <button type="button" class="btn btn-outline-secondary" id="cancelNewAddressBtn">
-                                            <i class="fas fa-times me-1"></i>Hủy
+                                            <i class="fas fa-times me-1"></i> Hủy
                                         </button>
-                                    </div>
-                                <?php endif; ?>
+                                    <?php endif; ?>
+                                    <button type="button" class="btn btn-primary" id="saveCheckoutAddressBtn">
+                                        <i class="fas fa-save me-1"></i> Lưu địa chỉ
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -1126,21 +1127,158 @@
             });
         }
 
+        let savedAddressId = '<?= htmlspecialchars($user['AddressID'] ?? '0') ?>';
+        const saveCheckoutAddressBtn = document.getElementById('saveCheckoutAddressBtn');
+
+        function buildFullCheckoutAddressString(houseGroup, detailAddress, ward, city) {
+            const parts = [];
+            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanWard = (ward || '').trim().replace(/^,+|,+$/g, '').trim();
+            const cleanCity = (city || '').trim().replace(/^,+|,+$/g, '').trim();
+
+            if (cleanHouse) parts.push(cleanHouse);
+            if (cleanDetail) parts.push(cleanDetail);
+            if (cleanWard) parts.push(cleanWard);
+            if (cleanCity) parts.push(cleanCity);
+
+            return parts.join(', ');
+        }
+
+        if (saveCheckoutAddressBtn) {
+            saveCheckoutAddressBtn.addEventListener('click', function () {
+                const detailAddressInput = document.getElementById('new_address');
+                const cityInput = document.getElementById('new_city');
+                const wardInput = document.getElementById('new_ward');
+
+                const houseGroup = newHouseGroupInput ? newHouseGroupInput.value.trim() : '';
+                const detailAddress = detailAddressInput.value.trim();
+                const city = cityInput.value.trim();
+                const ward = wardInput.value.trim();
+                const latitude = checkoutLatInput.value.trim();
+                const longitude = checkoutLngInput.value.trim();
+
+                let firstInvalid = null;
+                [detailAddressInput, cityInput, wardInput].forEach(input => {
+                    if (!input.value.trim()) {
+                        input.classList.add('is-invalid');
+                        if (!firstInvalid) firstInvalid = input;
+                    } else {
+                        input.classList.remove('is-invalid');
+                    }
+                });
+
+                if (firstInvalid) {
+                    errorAlert.classList.remove('d-none');
+                    errorAlertMessage.textContent = 'Vui lòng nhập đầy đủ Địa chỉ chi tiết, Tỉnh/Thành phố và Phường/Xã trước khi lưu.';
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstInvalid.focus();
+                    return;
+                }
+
+                errorAlert.classList.add('d-none');
+
+                const formData = new FormData();
+                formData.append('AddressLevel', '2_level');
+                formData.append('Address', detailAddress);
+                formData.append('HouseNumberGroup', houseGroup);
+                formData.append('City', city);
+                formData.append('District', '');
+                formData.append('Ward', ward);
+                formData.append('Latitude', latitude);
+                formData.append('Longitude', longitude);
+                formData.append('update_type', 'address');
+
+                const originalBtnHtml = saveCheckoutAddressBtn.innerHTML;
+                saveCheckoutAddressBtn.disabled = true;
+                saveCheckoutAddressBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Đang lưu...';
+
+                fetch('/my-account/update', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        saveCheckoutAddressBtn.disabled = false;
+                        saveCheckoutAddressBtn.innerHTML = originalBtnHtml;
+
+                        if (data.success) {
+                            if (data.data && data.data.AddressID) {
+                                savedAddressId = String(data.data.AddressID);
+                            }
+
+                            const addressIdInput = document.getElementById('address_id');
+                            if (addressIdInput) {
+                                addressIdInput.value = savedAddressId;
+                            }
+
+                            const combinedAddress = buildFullCheckoutAddressString(
+                                houseGroup,
+                                detailAddress,
+                                ward,
+                                city
+                            );
+
+                            const addressTextEl = document.getElementById('checkoutDefaultAddressText');
+                            if (addressTextEl) {
+                                addressTextEl.innerHTML = `<i class="fas fa-map-marker-alt me-2 text-danger"></i> ${combinedAddress}`;
+                            }
+
+                            Swal.fire({
+                                title: 'Thành công',
+                                text: 'Địa chỉ đã được cập nhật thành công!',
+                                icon: 'success',
+                                confirmButtonColor: '#e74c3c',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                displayAddressSection.style.display = 'block';
+                                newAddressSection.style.display = 'none';
+                                if (newAddressBtn) newAddressBtn.style.display = 'inline-block';
+
+                                detailAddressInput.required = false;
+                                cityInput.required = false;
+                                wardInput.required = false;
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Lỗi',
+                                text: data.message || 'Có lỗi xảy ra khi cập nhật địa chỉ',
+                                icon: 'error',
+                                confirmButtonColor: '#e74c3c',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        saveCheckoutAddressBtn.disabled = false;
+                        saveCheckoutAddressBtn.innerHTML = originalBtnHtml;
+                        console.error('Save checkout address error:', error);
+                        Swal.fire({
+                            title: 'Lỗi',
+                            text: 'Có lỗi xảy ra khi kết nối đến máy chủ',
+                            icon: 'error',
+                            confirmButtonColor: '#e74c3c',
+                            confirmButtonText: 'OK'
+                        });
+                    });
+            });
+        }
+
         if (cancelNewAddressBtn) {
             cancelNewAddressBtn.addEventListener('click', function () {
                 displayAddressSection.style.display = 'block';
                 newAddressSection.style.display = 'none';
-                newAddressBtn.style.display = 'block';
+                if (newAddressBtn) newAddressBtn.style.display = 'inline-block';
                 document.getElementById('new_address').required = false;
                 document.getElementById('new_city').required = false;
                 document.getElementById('new_ward').required = false;
-                document.getElementById('address_id').value = '<?= htmlspecialchars($user['AddressID'] ?? '0') ?>';
+                document.getElementById('address_id').value = savedAddressId;
             });
         }
 
         updateCheckoutUI();
 
-        if (document.getElementById('displayAddressSection')) {
+        if (displayAddressSection && displayAddressSection.style.display !== 'none') {
             document.getElementById('new_address').required = false;
             document.getElementById('new_city').required = false;
             document.getElementById('new_ward').required = false;
