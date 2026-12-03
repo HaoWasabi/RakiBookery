@@ -60,4 +60,16 @@ class BaseController
             ], 401);
         }
     }
+
+    // Kiểm tra đã đăng nhập cho các API endpoint dành cho user thường
+    protected function requireLogin()
+    {
+        if (!isset($_SESSION['UserID'])) {
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập để thực hiện hành động này'
+            ], 401);
+            exit;
+        }
+    }
 }

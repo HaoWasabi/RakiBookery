@@ -11,7 +11,7 @@ class UserController extends BaseController
         $this->userModel = new User();
     }
 
-    private function requireLogin()
+    protected function requireLogin()
     {
         if (empty($_SESSION['UserID']) || empty($_SESSION['Role'])) {
             $this->responseJson([
@@ -92,7 +92,8 @@ class UserController extends BaseController
             'Ward',
             'AddressLevel',
             'Latitude',
-            'Longitude'
+            'Longitude',
+            'Password'
         ];
 
         $updateData = [];
@@ -118,6 +119,38 @@ class UserController extends BaseController
                         'success' => false,
                         'message' => 'Dữ liệu không hợp lệ'
                     ], 400);
+                }
+
+                // Password: validate độ dài, xác thực mật khẩu hiện tại, không trim, không lưu thẳng (model sẽ hash)
+                if ($field === 'Password') {
+                    $pwd = $data[$field];
+                    if ($pwd === '' || $pwd === null) {
+                        continue; // để trống = không đổi
+                    }
+                    if (strlen($pwd) < 6) {
+                        $this->responseJson([
+                            'success' => false,
+                            'message' => 'Mật khẩu phải có ít nhất 6 ký tự'
+                        ], 400);
+                    }
+                    // Yêu cầu xác thực mật khẩu hiện tại
+                    $currentPwd = $data['CurrentPassword'] ?? '';
+                    if (empty($currentPwd)) {
+                        $this->responseJson([
+                            'success' => false,
+                            'message' => 'Vui lòng nhập mật khẩu hiện tại để xác nhận'
+                        ], 400);
+                    }
+                    // Lấy hash mật khẩu hiện tại từ DB để verify
+                    $userWithPwd = $this->userModel->getUserWithPassword($userId);
+                    if (!$userWithPwd || !password_verify($currentPwd, $userWithPwd['Password'])) {
+                        $this->responseJson([
+                            'success' => false,
+                            'message' => 'Mật khẩu hiện tại không đúng'
+                        ], 400);
+                    }
+                    $updateData['Password'] = $pwd;
+                    continue;
                 }
 
                 $updateData[$field] = trim($data[$field]);
@@ -469,7 +502,7 @@ class UserController extends BaseController
             ]);
         }
 
-        foreach (['Address', 'City', 'District', 'Ward'] as $field) {
+        foreach (['Address', 'City', 'District', 'Ward', 'AddressLevel'] as $field) {
             if (isset($userData[$field])) {
                 if (!is_string($userData[$field])) {
                     $this->responseJson([
@@ -477,8 +510,30 @@ class UserController extends BaseController
                         'message' => 'Thông tin địa chỉ không hợp lệ'
                     ], 400);
                 }
-
                 $userData[$field] = trim($userData[$field]);
+            }
+        }
+
+        // Validate AddressLevel
+        if (!empty($userData['AddressLevel']) && !in_array($userData['AddressLevel'], ['2_level', '3_level'], true)) {
+            $userData['AddressLevel'] = '3_level';
+        }
+        if (($userData['AddressLevel'] ?? '3_level') === '2_level') {
+            $userData['District'] = '';
+        }
+
+        // Latitude / Longitude
+        foreach (['Latitude', 'Longitude'] as $coord) {
+            if (isset($userData[$coord]) && $userData[$coord] !== '') {
+                if (!is_numeric($userData[$coord])) {
+                    $this->responseJson([
+                        'success' => false,
+                        'message' => 'Tọa độ bản đồ không hợp lệ'
+                    ], 400);
+                }
+                $userData[$coord] = (float) $userData[$coord];
+            } else {
+                $userData[$coord] = null;
             }
         }
 

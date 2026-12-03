@@ -146,6 +146,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const minPriceInput = initAutoNumericInput('#min-price');
         const maxPriceInput = initAutoNumericInput('#max-price');
 
+        // Khóa nhập tay — giá chỉ thay đổi qua slider
+        document.getElementById('min-price').setAttribute('readonly', true);
+        document.getElementById('max-price').setAttribute('readonly', true);
+
         let prices = allBooks.map(book => parseFloat((book.Price)));
         let minPrice = 0;
         let maxPrice = 1000000;
@@ -210,34 +214,29 @@ document.addEventListener('DOMContentLoaded', () => {
             }).format(value);
         };
 
-        // Initialize noUiSlider
+        // Các mốc giá cố định (snap only)
+        const priceSnaps = [0, 250000, 500000, 750000, 1000000];
+
+        // Initialize noUiSlider với range dạng mốc cố định
         noUiSlider.create(priceSlider, {
-            start: [minPrice, maxPrice],
+            start: [0, 1000000],
             connect: true,
-            step: 1,
+            snap: true,
+            behaviour: 'unconstrained',
             range: {
-                'min': minPrice,
-                'max': maxPrice
+                'min':  priceSnaps[0],
+                '25%':  priceSnaps[1],
+                '50%':  priceSnaps[2],
+                '75%':  priceSnaps[3],
+                'max':  priceSnaps[4]
             },
             format: {
-                to: function (value) {
-                    return Math.round(value);
-                },
-                from: function (value) {
-                    return Number(value);
-                }
+                to: function (value) { return Math.round(value); },
+                from: function (value) { return Number(value); }
             },
             tooltips: [
-                {
-                    to: function (value) {
-                        return formatNumber(value);
-                    }
-                },
-                {
-                    to: function (value) {
-                        return formatNumber(value);
-                    }
-                }
+                { to: function (value) { return formatNumber(value); } },
+                { to: function (value) { return formatNumber(value); } }
             ]
         });
 
@@ -246,24 +245,19 @@ document.addEventListener('DOMContentLoaded', () => {
         priceMaxLabel.textContent = formatCurrency(maxPrice);
 
         // Cập nhật giá trị min, max price input khi slider di chuyển
-        priceSlider.noUiSlider.on('update', function (values, handle) {
-            const value = Math.round(values[handle]);
-            const minValue = Math.round(values[0]);
-            const maxValue = Math.round(values[1]);
-
-            // Update input fields
-            if (handle === 0) {
-                minPriceInput.set(minValue);
-            } else {
-                maxPriceInput.set(maxValue);
-            }
+        // Dùng Math.min/max để xử lý đúng khi 2 handle hoán vị qua nhau
+        priceSlider.noUiSlider.on('update', function (values) {
+            const a = Math.round(values[0]);
+            const b = Math.round(values[1]);
+            minPriceInput.set(Math.min(a, b));
+            maxPriceInput.set(Math.max(a, b));
         });
 
         // Apply filter when slider stops
         priceSlider.noUiSlider.on('change', function (values) {
-            const minValue = Math.round(values[0]);
-            const maxValue = Math.round(values[1]);
-            updateSlider(minValue, maxValue);
+            const a = Math.round(values[0]);
+            const b = Math.round(values[1]);
+            updateSlider(Math.min(a, b), Math.max(a, b));
         });
 
         // Filter and display products

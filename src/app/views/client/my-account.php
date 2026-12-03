@@ -148,18 +148,18 @@
                                             <div class="d-flex flex-wrap gap-4">
                                                 <div class="form-check">
                                                     <input class="form-check-input address-level-radio" type="radio"
-                                                        name="AddressLevel" id="addressLevel3" value="3_level"
-                                                        <?php echo $currentLevel === '3_level' ? 'checked' : ''; ?>>
-                                                    <label class="form-check-label" for="addressLevel3">
-                                                        Địa chỉ 3 cấp (Tỉnh/Thành - Quận/Huyện - Phường/Xã)
-                                                    </label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input address-level-radio" type="radio"
                                                         name="AddressLevel" id="addressLevel2" value="2_level"
                                                         <?php echo $currentLevel === '2_level' ? 'checked' : ''; ?>>
                                                     <label class="form-check-label" for="addressLevel2">
                                                         Địa chỉ 2 cấp (Tỉnh/Thành - Phường/Xã)
+                                                    </label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input address-level-radio" type="radio"
+                                                        name="AddressLevel" id="addressLevel3" value="3_level"
+                                                        <?php echo $currentLevel === '3_level' ? 'checked' : ''; ?>>
+                                                    <label class="form-check-label" for="addressLevel3">
+                                                        Địa chỉ 3 cấp (Tỉnh/Thành - Quận/Huyện - Phường/Xã)
                                                     </label>
                                                 </div>
                                             </div>
@@ -210,10 +210,10 @@
                                         <div class="row mb-3">
                                             <div class="col-12">
                                                 <div class="form-floating">
-                                                    <input type="text" class="form-control" id="Address" name="Address"
-                                                        placeholder="Địa chỉ chi tiết"
-                                                        value="<?php echo isset($user['Address']) ? htmlspecialchars($user['Address']) : ''; ?>">
-                                                    <label for="Address">Địa chỉ chi tiết (Khu phố / Đường) <span
+                                                    <input type="text" class="form-control" id="HouseNumberGroup" name="HouseNumberGroup"
+                                                        placeholder="Số nhà / Số căn hộ"
+                                                        value="" required>
+                                                    <label for="HouseNumberGroup">Số nhà / Số căn hộ <span
                                                             class="text-danger">*</span></label>
                                                 </div>
                                             </div>
@@ -222,10 +222,11 @@
                                         <div class="row mb-3">
                                             <div class="col-12">
                                                 <div class="form-floating">
-                                                    <input type="text" class="form-control" id="HouseNumberGroup" name="HouseNumberGroup"
-                                                        placeholder="Số nhà, tổ"
-                                                        value="">
-                                                    <label for="HouseNumberGroup">Số nhà, tổ</label>
+                                                    <input type="text" class="form-control" id="Address" name="Address"
+                                                        placeholder="Đường, Khu phố"
+                                                        value="<?php echo isset($user['Address']) ? htmlspecialchars($user['Address']) : ''; ?>" required>
+                                                    <label for="Address">Đường, Khu phố <span
+                                                            class="text-danger">*</span></label>
                                                 </div>
                                             </div>
                                         </div>
@@ -272,6 +273,57 @@
                                             </button>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-top pt-4 mt-2">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">Đổi mật khẩu</h5>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="toggleChangePasswordBtn">
+                                    <i class="fas fa-key me-1"></i>Đổi mật khẩu
+                                </button>
+                            </div>
+                            <div id="changePasswordSection" style="display:none;">
+                                <div class="mb-3">
+                                    <label for="currentPassword" class="form-label">Mật khẩu hiện tại <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="currentPassword" name="currentPassword" placeholder="Nhập mật khẩu hiện tại">
+                                        <button class="btn btn-outline-secondary" type="button" id="toggleCurrentPwd">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="newPassword" class="form-label">Mật khẩu mới <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <input type="password" class="form-control" id="newPassword" name="newPassword" placeholder="Tối thiểu 6 ký tự">
+                                                <button class="btn btn-outline-secondary" type="button" id="toggleNewPwd">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="confirmPassword" class="form-label">Xác nhận mật khẩu mới <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" placeholder="Nhập lại mật khẩu mới">
+                                                <button class="btn btn-outline-secondary" type="button" id="toggleConfirmPwd">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-outline-secondary" id="cancelChangePasswordBtn">
+                                        <i class="fas fa-times me-1"></i> Hủy
+                                    </button>
+                                    <button type="button" class="btn btn-danger" id="savePasswordBtn">
+                                        <i class="fas fa-save me-1"></i> Lưu mật khẩu
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -607,8 +659,21 @@
             if (parsed.ward) {
                 document.getElementById('Ward').value = parsed.ward;
             }
-            if (getSelectedAddressLevel() === '3_level') {
-                document.getElementById('District').value = parsed.district || '';
+
+            const level = getSelectedAddressLevel();
+            if (level === '3_level') {
+                // Nếu OSM trả về district thì điền, nếu không có thì tự động chuyển sang 2 cấp
+                if (parsed.district) {
+                    document.getElementById('District').value = parsed.district;
+                } else {
+                    const level2Radio = document.getElementById('addressLevel2');
+                    if (level2Radio) {
+                        level2Radio.checked = true;
+                        syncAddressLevelUI();
+                    }
+                }
+            } else {
+                document.getElementById('District').value = '';
             }
         }
 
@@ -807,13 +872,13 @@
                 displayAddressSection.style.display = 'block';
                 editAddressSection.style.display = 'none';
 
-                document.getElementById('Address').value = '<?php echo htmlspecialchars($user['Address'] ?? ''); ?>';
+                document.getElementById('Address').value = <?php echo json_encode($user['Address'] ?? ''); ?>;
                 if (houseGroupInput) houseGroupInput.value = '';
-                document.getElementById('City').value = '<?php echo htmlspecialchars($user['City'] ?? ''); ?>';
-                document.getElementById('District').value = '<?php echo htmlspecialchars($user['District'] ?? ''); ?>';
-                document.getElementById('Ward').value = '<?php echo htmlspecialchars($user['Ward'] ?? ''); ?>';
-                latInput.value = '<?php echo htmlspecialchars((string) $currentLat); ?>';
-                lngInput.value = '<?php echo htmlspecialchars((string) $currentLng); ?>';
+                document.getElementById('City').value = <?php echo json_encode($user['City'] ?? ''); ?>;
+                document.getElementById('District').value = <?php echo json_encode($user['District'] ?? ''); ?>;
+                document.getElementById('Ward').value = <?php echo json_encode($user['Ward'] ?? ''); ?>;
+                latInput.value = <?php echo json_encode((string) $currentLat); ?>;
+                lngInput.value = <?php echo json_encode((string) $currentLng); ?>;
 
                 const initLevel = '<?php echo htmlspecialchars($currentLevel); ?>';
                 const targetRadio = document.querySelector(`.address-level-radio[value="${initLevel}"]`);
@@ -855,7 +920,8 @@
                     return;
                 }
 
-                document.getElementById('Address').value = combinedStreet;
+                // Không ghi ngược combinedStreet vào ô Address trong form
+                // để tránh lần sau mở lại bị hiện số nhà trong ô "Đường, Khu phố"
 
                 const formData = new FormData();
                 formData.append('AddressLevel', addressLevel);
@@ -1032,6 +1098,122 @@
                 });
             });
         }
+
+        // ── Đổi mật khẩu ──────────────────────────────────────────────
+        const toggleChangePasswordBtn = document.getElementById('toggleChangePasswordBtn');
+        const changePasswordSection = document.getElementById('changePasswordSection');
+        const cancelChangePasswordBtn = document.getElementById('cancelChangePasswordBtn');
+        const savePasswordBtn = document.getElementById('savePasswordBtn');
+        const currentPasswordInput = document.getElementById('currentPassword');
+        const newPasswordInput = document.getElementById('newPassword');
+        const confirmPasswordInput = document.getElementById('confirmPassword');
+
+        function togglePwdVisibility(input, btn) {
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+            } else {
+                input.type = 'password';
+                btn.innerHTML = '<i class="fas fa-eye"></i>';
+            }
+        }
+
+        document.getElementById('toggleCurrentPwd').addEventListener('click', function () {
+            togglePwdVisibility(currentPasswordInput, this);
+        });
+        document.getElementById('toggleNewPwd').addEventListener('click', function () {
+            togglePwdVisibility(newPasswordInput, this);
+        });
+        document.getElementById('toggleConfirmPwd').addEventListener('click', function () {
+            togglePwdVisibility(confirmPasswordInput, this);
+        });
+
+        toggleChangePasswordBtn.addEventListener('click', function () {
+            changePasswordSection.style.display = 'block';
+            toggleChangePasswordBtn.style.display = 'none';
+            currentPasswordInput.focus();
+        });
+
+        cancelChangePasswordBtn.addEventListener('click', function () {
+            changePasswordSection.style.display = 'none';
+            toggleChangePasswordBtn.style.display = 'block';
+            currentPasswordInput.value = '';
+            newPasswordInput.value = '';
+            confirmPasswordInput.value = '';
+            currentPasswordInput.classList.remove('is-invalid');
+            newPasswordInput.classList.remove('is-invalid');
+            confirmPasswordInput.classList.remove('is-invalid');
+        });
+
+        savePasswordBtn.addEventListener('click', function () {
+            currentPasswordInput.classList.remove('is-invalid');
+            newPasswordInput.classList.remove('is-invalid');
+            confirmPasswordInput.classList.remove('is-invalid');
+
+            const current = currentPasswordInput.value;
+            const pwd = newPasswordInput.value;
+            const confirm = confirmPasswordInput.value;
+            let valid = true;
+
+            if (!current) {
+                currentPasswordInput.classList.add('is-invalid');
+                showAlert('Vui lòng nhập mật khẩu hiện tại.', 'danger');
+                currentPasswordInput.focus();
+                valid = false;
+            } else if (!pwd) {
+                newPasswordInput.classList.add('is-invalid');
+                showAlert('Vui lòng nhập mật khẩu mới.', 'danger');
+                newPasswordInput.focus();
+                valid = false;
+            } else if (pwd.length < 6) {
+                newPasswordInput.classList.add('is-invalid');
+                showAlert('Mật khẩu phải có ít nhất 6 ký tự.', 'danger');
+                newPasswordInput.focus();
+                valid = false;
+            } else if (!confirm) {
+                confirmPasswordInput.classList.add('is-invalid');
+                showAlert('Vui lòng nhập lại mật khẩu xác nhận.', 'danger');
+                confirmPasswordInput.focus();
+                valid = false;
+            } else if (pwd !== confirm) {
+                confirmPasswordInput.classList.add('is-invalid');
+                showAlert('Mật khẩu xác nhận không khớp.', 'danger');
+                confirmPasswordInput.focus();
+                valid = false;
+            }
+
+            if (!valid) return;
+
+            savePasswordBtn.disabled = true;
+            savePasswordBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Đang lưu...';
+
+            const formData = new FormData();
+            formData.append('CurrentPassword', current);
+            formData.append('Password', pwd);
+
+            fetch('/my-account/update', {
+                method: 'POST',
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        showAlert('Đổi mật khẩu thành công.', 'success');
+                        changePasswordSection.style.display = 'none';
+                        toggleChangePasswordBtn.style.display = 'block';
+                        currentPasswordInput.value = '';
+                        newPasswordInput.value = '';
+                        confirmPasswordInput.value = '';
+                    } else {
+                        showAlert(data.message || 'Đổi mật khẩu thất bại.', 'danger');
+                    }
+                })
+                .catch(() => showAlert('Lỗi kết nối. Vui lòng thử lại.', 'danger'))
+                .finally(() => {
+                    savePasswordBtn.disabled = false;
+                    savePasswordBtn.innerHTML = '<i class="fas fa-save me-1"></i> Lưu mật khẩu';
+                });
+        });
     });
 </script>
 

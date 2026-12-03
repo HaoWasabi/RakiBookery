@@ -53,6 +53,8 @@ elseif ($requestUri === "/api/orders/filtered") {
     $orderController->getFilteredOrders();
 } elseif ($requestUri === "/api/orders/recentOrders") {
     $orderController->getRecentOrders();
+} elseif ($requestUri === "/api/orders/cancel") {
+    $orderController->cancelOrder();
 }
 // Promo Controller routes
 elseif ($requestUri === "/admin/promos") {
@@ -226,7 +228,15 @@ elseif ($requestUri === "/api/users/add") {
 }
 
 // Admin routes
-else if ($requestUri === "/admin/login") {
+else if ($requestUri === "/admin/profile") {
+    $uid = $_SESSION['UserID'] ?? null;
+    if ($uid) {
+        header('Location: /admin/users/user-info?id=' . (int) $uid);
+    } else {
+        header('Location: /admin/login');
+    }
+    exit;
+} else if ($requestUri === "/admin/login") {
     $adminController->login();
 } elseif ($requestUri === "/admin/dashboard") {
     $adminController->dashboard();

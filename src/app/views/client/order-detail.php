@@ -339,6 +339,11 @@
                             <button type="button" class="btn btn-danger w-100 mb-2" id="cancelOrderBtn">
                                 <i class="fas fa-times-circle me-2"></i> Hủy đơn hàng
                             </button>
+                        <?php elseif ($order['Status'] == 'confirmed'): ?>
+                            <div class="alert alert-warning py-2 mb-2 text-center small">
+                                <i class="fas fa-lock me-1"></i>
+                                Đơn hàng đã được xác nhận, không thể hủy.
+                            </div>
                         <?php endif; ?>
                         <a href="#" class="btn btn-outline-primary w-100">
                             <i class="fas fa-headset me-2"></i> Liên hệ hỗ trợ
@@ -488,13 +493,13 @@
                 formData.append('userId', <?php echo $_SESSION['UserID']; ?>);
             <?php endif; ?>
 
-            fetch('/api/orders/update-status', {
+            fetch('/api/orders/cancel', {
                 method: 'POST',
                 body: formData
             })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.message && data.message.includes("thành công")) {
+                    if (data.success) {
                         showSweetAlert('Đơn hàng đã được hủy thành công!', {
                             icon: 'success',
                             title: 'Hủy đơn hàng thành công',

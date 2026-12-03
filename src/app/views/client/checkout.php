@@ -104,16 +104,16 @@
                                     <div class="d-flex flex-wrap gap-4">
                                         <div class="form-check">
                                             <input class="form-check-input checkout-level-radio" type="radio"
-                                                name="checkout_address_level" id="checkoutLevel3" value="3_level" checked>
-                                            <label class="form-check-label" for="checkoutLevel3">
-                                                Địa chỉ 3 cấp (Tỉnh/Thành - Quận/Huyện - Phường/Xã)
+                                                name="checkout_address_level" id="checkoutLevel2" value="2_level">
+                                            <label class="form-check-label" for="checkoutLevel2">
+                                                Địa chỉ 2 cấp (Tỉnh/Thành - Phường/Xã)
                                             </label>
                                         </div>
                                         <div class="form-check">
                                             <input class="form-check-input checkout-level-radio" type="radio"
-                                                name="checkout_address_level" id="checkoutLevel2" value="2_level">
-                                            <label class="form-check-label" for="checkoutLevel2">
-                                                Địa chỉ 2 cấp (Tỉnh/Thành - Phường/Xã)
+                                                name="checkout_address_level" id="checkoutLevel3" value="3_level" checked>
+                                            <label class="form-check-label" for="checkoutLevel3">
+                                                Địa chỉ 3 cấp (Tỉnh/Thành - Quận/Huyện - Phường/Xã)
                                             </label>
                                         </div>
                                     </div>
@@ -156,9 +156,9 @@
                                 <div class="row mb-3">
                                     <div class="col-md-12">
                                         <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="new_address" name="new_address"
-                                                placeholder="Địa chỉ" value="" required>
-                                            <label for="new_address">Địa chỉ chi tiết (Khu phố / Đường) <span
+                                            <input type="text" class="form-control" id="new_house_group" name="new_house_group"
+                                                placeholder="Số nhà / Số căn hộ" value="" required>
+                                            <label for="new_house_group">Số nhà / Số căn hộ <span
                                                     class="text-danger">*</span></label>
                                         </div>
                                     </div>
@@ -167,9 +167,10 @@
                                 <div class="row mb-3">
                                     <div class="col-md-12">
                                         <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="new_house_group" name="new_house_group"
-                                                placeholder="Số nhà, tổ" value="">
-                                            <label for="new_house_group">Số nhà, tổ</label>
+                                            <input type="text" class="form-control" id="new_address" name="new_address"
+                                                placeholder="Địa chỉ" value="" required>
+                                            <label for="new_address">Đường, Khu phố <span
+                                                    class="text-danger">*</span></label>
                                         </div>
                                     </div>
                                 </div>
@@ -201,10 +202,18 @@
                                 </div>
 
                                 <?php if ($hasAddress): ?>
-                                    <div class="text-end mb-3">
-                                        <button type="button" class="btn btn-outline-secondary" id="cancelNewAddressBtn">
-                                            <i class="fas fa-times me-1"></i>Hủy
+                                    <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                                        <button type="button" class="btn btn-outline-secondary" id="useDefaultAddressBtn">
+                                            <i class="fas fa-home me-1"></i>Dùng địa chỉ mặc định
                                         </button>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-outline-secondary" id="cancelNewAddressBtn">
+                                                <i class="fas fa-times me-1"></i>Hủy
+                                            </button>
+                                            <button type="button" class="btn btn-danger" id="saveCheckoutAddressBtn">
+                                                <i class="fas fa-save me-1"></i>Lưu địa chỉ
+                                            </button>
+                                        </div>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -648,8 +657,21 @@
             if (parsed.ward) {
                 document.getElementById('new_ward').value = parsed.ward;
             }
-            if (getCheckoutAddressLevel() === '3_level') {
-                newDistrictInput.value = parsed.district || '';
+
+            const level = getCheckoutAddressLevel();
+            if (level === '3_level') {
+                // Nếu OSM trả về district thì điền, nếu không có thì tự động chuyển sang 2 cấp
+                if (parsed.district) {
+                    newDistrictInput.value = parsed.district;
+                } else {
+                    const level2Radio = document.getElementById('checkoutLevel2');
+                    if (level2Radio) {
+                        level2Radio.checked = true;
+                        syncCheckoutAddressLevelUI();
+                    }
+                }
+            } else {
+                newDistrictInput.value = '';
             }
         }
 
@@ -1192,6 +1214,7 @@
                 displayAddressSection.style.display = 'none';
                 newAddressSection.style.display = 'block';
                 newAddressBtn.style.display = 'none';
+                document.getElementById('new_house_group').required = true;
                 document.getElementById('new_address').required = true;
                 document.getElementById('new_city').required = true;
                 document.getElementById('new_ward').required = true;
@@ -1205,6 +1228,7 @@
                 displayAddressSection.style.display = 'block';
                 newAddressSection.style.display = 'none';
                 newAddressBtn.style.display = 'block';
+                document.getElementById('new_house_group').required = false;
                 document.getElementById('new_address').required = false;
                 document.getElementById('new_city').required = false;
                 document.getElementById('new_district').required = false;
@@ -1213,10 +1237,99 @@
             });
         }
 
+        const saveCheckoutAddressBtn = document.getElementById('saveCheckoutAddressBtn');
+        const useDefaultAddressBtn = document.getElementById('useDefaultAddressBtn');
+
+        if (saveCheckoutAddressBtn) {
+            saveCheckoutAddressBtn.addEventListener('click', function () {
+                // Validate required fields
+                const houseGroup = document.getElementById('new_house_group').value.trim();
+                const street = document.getElementById('new_address').value.trim();
+                const city = document.getElementById('new_city').value.trim();
+                const ward = document.getElementById('new_ward').value.trim();
+                const level = getCheckoutAddressLevel();
+                const district = document.getElementById('new_district').value.trim();
+
+                if (!houseGroup) {
+                    alert('Vui lòng nhập Số nhà / Số căn hộ.');
+                    document.getElementById('new_house_group').focus();
+                    return;
+                }
+                if (!street) {
+                    alert('Vui lòng nhập Đường, Khu phố.');
+                    document.getElementById('new_address').focus();
+                    return;
+                }
+                if (!city) {
+                    alert('Vui lòng nhập Tỉnh/Thành phố.');
+                    document.getElementById('new_city').focus();
+                    return;
+                }
+                if (level === '3_level' && !district) {
+                    alert('Vui lòng nhập Quận/Huyện.');
+                    document.getElementById('new_district').focus();
+                    return;
+                }
+                if (!ward) {
+                    alert('Vui lòng nhập Phường/Xã.');
+                    document.getElementById('new_ward').focus();
+                    return;
+                }
+
+                // Build display string for preview
+                const combinedStreet = houseGroup + (street ? ', ' + street : '');
+                const parts = [combinedStreet, ward];
+                if (level === '3_level' && district) parts.push(district);
+                parts.push(city);
+
+                // Update the display card to show the new address
+                const displayEl = document.querySelector('#displayAddressSection .card-body p');
+                if (displayEl) {
+                    displayEl.innerHTML = '<i class="fas fa-map-marker-alt me-2 text-danger"></i>' + parts.join(', ');
+                }
+
+                // Mark address_id = '0' so buildCheckoutFormData uses new_* fields
+                document.getElementById('address_id').value = '0';
+
+                // Switch back to display mode (data stays in new_* inputs for form submit)
+                displayAddressSection.style.display = 'block';
+                newAddressSection.style.display = 'none';
+                newAddressBtn.style.display = 'block';
+
+                // Remove required so form validation doesn't block when in display mode
+                document.getElementById('new_house_group').required = false;
+                document.getElementById('new_address').required = false;
+                document.getElementById('new_city').required = false;
+                document.getElementById('new_district').required = false;
+                document.getElementById('new_ward').required = false;
+            });
+        }
+
+        if (useDefaultAddressBtn) {
+            useDefaultAddressBtn.addEventListener('click', function () {
+                displayAddressSection.style.display = 'block';
+                newAddressSection.style.display = 'none';
+                newAddressBtn.style.display = 'block';
+                document.getElementById('new_house_group').required = false;
+                document.getElementById('new_address').required = false;
+                document.getElementById('new_city').required = false;
+                document.getElementById('new_district').required = false;
+                document.getElementById('new_ward').required = false;
+                document.getElementById('address_id').value = '<?= htmlspecialchars($user['AddressID'] ?? '0') ?>';
+                // Clear new address inputs
+                document.getElementById('new_house_group').value = '';
+                document.getElementById('new_address').value = '';
+                document.getElementById('new_city').value = '';
+                document.getElementById('new_district').value = '';
+                document.getElementById('new_ward').value = '';
+            });
+        }
+
         updateCheckoutUI();
         syncCheckoutAddressLevelUI();
 
         if (document.getElementById('displayAddressSection')) {
+            document.getElementById('new_house_group').required = false;
             document.getElementById('new_address').required = false;
             document.getElementById('new_city').required = false;
             document.getElementById('new_district').required = false;

@@ -58,6 +58,10 @@ class Order
             if ($order['Status'] === 'delivered_success' && $newStatus === 'canceled')
                 return false;
 
+            // User không được hủy đơn đã được admin xác nhận
+            if ($userId !== null && $newStatus === 'canceled' && $order['Status'] !== 'pending')
+                return false;
+
             $stmt = $this->conn->prepare("UPDATE `order` SET Status = ? WHERE OrderID = ?" . ($userId !== null ? " AND UserID = ?" : ""));
             $params = [$newStatus, $orderId];
             if ($userId !== null)

@@ -3,6 +3,18 @@ require_once __DIR__ . '/BaseModel.php';
 
 class User extends BaseModel
 {
+    public function getUserWithPassword($userId)
+    {
+        try {
+            $stmt = $this->conn->prepare("SELECT UserID, Password FROM user WHERE UserID = ?");
+            $stmt->execute([$userId]);
+            return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        } catch (PDOException $e) {
+            error_log('getUserWithPassword error: ' . $e->getMessage());
+            return null;
+        }
+    }
+
     public function getUserById($userId)
     {
         try {

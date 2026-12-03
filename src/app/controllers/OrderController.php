@@ -75,6 +75,41 @@ class OrderController extends BaseController
         ]);
     }
 
+    public function cancelOrder()
+    {
+        $this->requireLogin();
+        $this->requirePost();
+
+        $data = $this->getRequestData();
+        $orderId = intval($data['orderId'] ?? 0);
+        $userId  = $_SESSION['UserID'];
+
+        if (!$orderId) {
+            $this->responseJson(['success' => false, 'message' => 'Dữ liệu không hợp lệ']);
+            return;
+        }
+
+        // Kiểm tra trạng thái hiện tại trước khi thực hiện
+        $order = $this->orderModel->getOrderById($orderId);
+        if (!$order || (int)$order['UserID'] !== (int)$userId) {
+            $this->responseJson(['success' => false, 'message' => 'Đơn hàng không tồn tại hoặc không thuộc về bạn.']);
+            return;
+        }
+
+        if ($order['Status'] !== 'pending') {
+            $this->responseJson(['success' => false, 'message' => 'Đơn hàng đã được xác nhận, không thể hủy.']);
+            return;
+        }
+
+        $result = $this->orderModel->updateOrderStatus($orderId, 'canceled', $userId);
+
+        if ($result) {
+            $this->responseJson(['success' => true, 'message' => 'Hủy đơn hàng thành công']);
+        } else {
+            $this->responseJson(['success' => false, 'message' => 'Hủy đơn hàng thất bại. Vui lòng thử lại.']);
+        }
+    }
+
     public function updateStatus()
     {
         $this->requireAdmin();

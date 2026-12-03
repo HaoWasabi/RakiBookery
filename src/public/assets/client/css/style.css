@@ -1401,6 +1401,10 @@ input::-webkit-credentials-auto-fill-button {
     background: #e74c3c;
 }
 
+.noUi-pips {
+    display: none;
+}
+
 .noUi-handle {
     border-radius: 50%;
     background: #fff;
