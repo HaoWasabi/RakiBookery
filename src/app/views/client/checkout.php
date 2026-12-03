@@ -73,6 +73,8 @@
                                         <div class="card-body">
                                             <?php
                                             $fullAddress = [];
+                                            if (!empty($user['HouseNumberGroup']))
+                                                $fullAddress[] = $user['HouseNumberGroup'];
                                             if (!empty($user['Address']))
                                                 $fullAddress[] = $user['Address'];
                                             if (!empty($user['Ward']))
@@ -343,19 +345,7 @@
         let checkoutMapMarker = null;
         const newHouseGroupInput = document.getElementById('new_house_group');
 
-        function buildCombinedStreetAddress(houseGroup, detailAddress) {
-            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
-            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
-            if (!cleanHouse) return cleanDetail;
-            if (!cleanDetail) return cleanHouse;
-            if (
-                cleanDetail.toLowerCase() === cleanHouse.toLowerCase() ||
-                cleanDetail.toLowerCase().startsWith(cleanHouse.toLowerCase() + ',')
-            ) {
-                return cleanDetail;
-            }
-            return `${cleanHouse}, ${cleanDetail}`;
-        }
+
 
         function isVietnamCoords(lat, lng) {
             return lat >= 8.0 && lat <= 23.6 && lng >= 102.0 && lng <= 110.0;
@@ -960,11 +950,11 @@
             if (isUsingExistingAddress) {
                 formData.append('address_id', addressId.value);
             } else {
-                const houseGroup = newHouseGroupInput ? newHouseGroupInput.value : '';
-                const detailAddress = document.getElementById('new_address').value;
-                const combinedStreet = buildCombinedStreetAddress(houseGroup, detailAddress);
+                const houseGroup = newHouseGroupInput ? newHouseGroupInput.value.trim() : '';
+                const detailAddress = document.getElementById('new_address').value.trim();
                 formData.append('address_level', '2_level');
-                formData.append('new_address', combinedStreet);
+                formData.append('new_address', detailAddress);
+                formData.append('new_house_group', houseGroup);
                 formData.append('new_ward', document.getElementById('new_ward').value);
                 formData.append('new_district', '');
                 formData.append('new_city', document.getElementById('new_city').value);

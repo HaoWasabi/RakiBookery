@@ -295,6 +295,9 @@
                             <?php
                             $orderAddrLevel = $order['AddressLevel'] ?? '3_level';
                             $orderAddrParts = [];
+                            if (!empty($order['HouseNumberGroup'])) {
+                                $orderAddrParts[] = $order['HouseNumberGroup'];
+                            }
                             if (!empty($order['Address'])) {
                                 $orderAddrParts[] = $order['Address'];
                             }

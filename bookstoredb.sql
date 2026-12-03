@@ -515,3 +515,20 @@ SET @sql_lng = IF(
 PREPARE stmt_lng FROM @sql_lng;
 EXECUTE stmt_lng;
 DEALLOCATE PREPARE stmt_lng;
+
+SET @col_house_exists = (
+    SELECT COUNT(*)
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'address'
+      AND COLUMN_NAME = 'HouseNumberGroup'
+);
+
+SET @sql_house = IF(
+    @col_house_exists = 0,
+    'ALTER TABLE `address` ADD COLUMN `HouseNumberGroup` VARCHAR(255) NULL DEFAULT NULL AFTER `Address`',
+    'SELECT ''Column HouseNumberGroup already exists'' AS `MigrationMessage`'
+);
+PREPARE stmt_house FROM @sql_house;
+EXECUTE stmt_house;
+DEALLOCATE PREPARE stmt_house;

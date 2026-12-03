@@ -74,7 +74,7 @@ class Order
     {
         try {
             $stmt = $this->conn->prepare("
-                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                SELECT o.*, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
                 FROM `order` o
                 JOIN address a ON o.AddressID = a.AddressID
                 JOIN user u ON o.UserID = u.UserID
@@ -92,7 +92,7 @@ class Order
     {
         try {
             $stmt = $this->conn->prepare("
-                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                SELECT o.*, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
                 FROM `order` o
                 JOIN address a ON o.AddressID = a.AddressID
                 JOIN user u ON o.UserID = u.UserID
@@ -111,7 +111,7 @@ class Order
     {
         try {
             $query = "
-                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                SELECT o.*, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
                 FROM `order` o
                 JOIN address a ON o.AddressID = a.AddressID
                 JOIN user u ON o.UserID = u.UserID
@@ -297,7 +297,7 @@ class Order
                 SELECT 
                     o.OrderID, o.OrderDate, o.Status, o.TotalAmount, o.OriginalAmount,
                     u.UserID, u.Name AS UserName, u.Email, u.Phone,
-                    a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
+                    a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
                     pm.Name AS PaymentMethod,
                     p.PromoID, p.Name AS PromoName, p.Discounted AS PromoDiscounted
                 FROM `order` o
@@ -355,7 +355,7 @@ class Order
 
         try {
             $query = "
-                SELECT o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
+                SELECT o.*, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude, u.Name
                 FROM `order` o
                 JOIN address a ON o.AddressID = a.AddressID
                 JOIN user u ON u.UserID = o.UserID
@@ -573,7 +573,7 @@ class Order
         try {
             $query = "
                 SELECT
-                    o.*, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
+                    o.*, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
                     u.Name, u.Email, u.Phone,
                     pm.Name AS PaymentMethod,
                     EXISTS (

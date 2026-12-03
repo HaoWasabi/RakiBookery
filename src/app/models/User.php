@@ -7,7 +7,7 @@ class User extends BaseModel
     {
         try {
             $query = "SELECT u.UserID, u.Name, u.Email, u.Role, u.Phone, u.Status, 
-                             a.AddressID, a.Address, a.City, a.District, a.Ward,
+                             a.AddressID, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward,
                              a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u 
                       LEFT JOIN address a ON u.AddressID = a.AddressID 
@@ -39,6 +39,7 @@ class User extends BaseModel
 
             if (
                 isset($userData['Address']) ||
+                isset($userData['HouseNumberGroup']) ||
                 isset($userData['City']) ||
                 isset($userData['District']) ||
                 isset($userData['Ward']) ||
@@ -60,11 +61,12 @@ class User extends BaseModel
                     $addressId = $user['AddressID'];
                     $stmt = $this->conn->prepare(
                         "UPDATE address 
-                         SET Address = ?, City = ?, District = ?, Ward = ?, AddressLevel = ?, Latitude = ?, Longitude = ? 
+                         SET Address = ?, HouseNumberGroup = ?, City = ?, District = ?, Ward = ?, AddressLevel = ?, Latitude = ?, Longitude = ? 
                          WHERE AddressID = ?"
                     );
                     $stmt->execute([
                         $userData['Address'] ?? null,
+                        $userData['HouseNumberGroup'] ?? null,
                         $userData['City'] ?? null,
                         $userData['District'] ?? null,
                         $userData['Ward'] ?? null,
@@ -76,11 +78,12 @@ class User extends BaseModel
                 } else {
                     // Tạo địa chỉ mới
                     $stmt = $this->conn->prepare(
-                        "INSERT INTO address (Address, City, District, Ward, AddressLevel, Latitude, Longitude) 
-                         VALUES (?, ?, ?, ?, ?, ?, ?)"
+                        "INSERT INTO address (Address, HouseNumberGroup, City, District, Ward, AddressLevel, Latitude, Longitude) 
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
                     );
                     $stmt->execute([
                         $userData['Address'] ?? null,
+                        $userData['HouseNumberGroup'] ?? null,
                         $userData['City'] ?? null,
                         $userData['District'] ?? null,
                         $userData['Ward'] ?? null,
@@ -164,7 +167,7 @@ class User extends BaseModel
     {
         try {
             $query = "SELECT u.UserID, u.Name, u.Email, u.Role, u.Phone, u.Status, 
-                             a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
+                             a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u
                       LEFT JOIN address a ON u.AddressID = a.AddressID
                       WHERE 1=1";
@@ -281,7 +284,7 @@ class User extends BaseModel
     {
         try {
             $query = "SELECT u.UserID, u.Name, u.Email, u.Role, u.Phone, u.Status, 
-                      a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
+                      a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u
                       LEFT JOIN address a ON u.AddressID = a.AddressID
                       WHERE 1=1";
@@ -375,11 +378,12 @@ class User extends BaseModel
             $addressId = null;
             if (!empty($userData['Address'])) {
                 $stmt = $this->conn->prepare(
-                    "INSERT INTO address (Address, City, District, Ward, AddressLevel, Latitude, Longitude) 
-                     VALUES (?, ?, ?, ?, ?, ?, ?)"
+                    "INSERT INTO address (Address, HouseNumberGroup, City, District, Ward, AddressLevel, Latitude, Longitude) 
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
                 );
                 $stmt->execute([
                     $userData['Address'] ?? null,
+                    $userData['HouseNumberGroup'] ?? null,
                     $userData['City'] ?? null,
                     $userData['District'] ?? null,
                     $userData['Ward'] ?? null,

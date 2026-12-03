@@ -112,6 +112,9 @@
                                                 <i class="fas fa-map-marker-alt me-2 text-danger"></i>
                                                 <?php
                                                 $addressParts = [];
+                                                if (!empty($user['HouseNumberGroup'])) {
+                                                    $addressParts[] = $user['HouseNumberGroup'];
+                                                }
                                                 if (!empty($user['Address'])) {
                                                     $addressParts[] = $user['Address'];
                                                 }
@@ -199,7 +202,7 @@
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="HouseNumberGroup" name="HouseNumberGroup"
                                                         placeholder="Số nhà, tổ"
-                                                        value="">
+                                                        value="<?php echo isset($user['HouseNumberGroup']) ? htmlspecialchars($user['HouseNumberGroup']) : ''; ?>">
                                                     <label for="HouseNumberGroup">Số nhà, tổ</label>
                                                 </div>
                                             </div>
@@ -285,27 +288,15 @@
         const phoneField = document.getElementById('Phone');
         const houseGroupInput = document.getElementById('HouseNumberGroup');
 
-        function buildCombinedStreetAddress(houseGroup, detailAddress) {
+        function buildFullAddressString(houseGroup, detailAddress, ward, city) {
+            const parts = [];
             const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
             const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
-            if (!cleanHouse) return cleanDetail;
-            if (!cleanDetail) return cleanHouse;
-            if (
-                cleanDetail.toLowerCase() === cleanHouse.toLowerCase() ||
-                cleanDetail.toLowerCase().startsWith(cleanHouse.toLowerCase() + ',')
-            ) {
-                return cleanDetail;
-            }
-            return `${cleanHouse}, ${cleanDetail}`;
-        }
-
-        function buildFullAddressString(combinedStreet, ward, city) {
-            const parts = [];
-            const cleanStreet = (combinedStreet || '').trim().replace(/^,+|,+$/g, '').trim();
             const cleanWard = (ward || '').trim().replace(/^,+|,+$/g, '').trim();
             const cleanCity = (city || '').trim().replace(/^,+|,+$/g, '').trim();
 
-            if (cleanStreet) parts.push(cleanStreet);
+            if (cleanHouse) parts.push(cleanHouse);
+            if (cleanDetail) parts.push(cleanDetail);
             if (cleanWard) parts.push(cleanWard);
             if (cleanCity) parts.push(cleanCity);
 
@@ -741,7 +732,7 @@
                 editAddressSection.style.display = 'none';
 
                 document.getElementById('Address').value = '<?php echo htmlspecialchars($user['Address'] ?? ''); ?>';
-                if (houseGroupInput) houseGroupInput.value = '';
+                if (houseGroupInput) houseGroupInput.value = '<?php echo htmlspecialchars($user['HouseNumberGroup'] ?? ''); ?>';
                 document.getElementById('City').value = '<?php echo htmlspecialchars($user['City'] ?? ''); ?>';
                 document.getElementById('Ward').value = '<?php echo htmlspecialchars($user['Ward'] ?? ''); ?>';
                 latInput.value = '<?php echo htmlspecialchars((string) $currentLat); ?>';
@@ -758,10 +749,8 @@
                 const latitude = latInput.value.trim();
                 const longitude = lngInput.value.trim();
 
-                const combinedStreet = buildCombinedStreetAddress(houseGroup, detailAddress);
-
-                if (!combinedStreet) {
-                    showAlert('Vui lòng nhập địa chỉ chi tiết hoặc số nhà, tổ', 'danger');
+                if (!detailAddress) {
+                    showAlert('Vui lòng nhập địa chỉ chi tiết (Khu phố / Đường)', 'danger');
                     return;
                 }
 
@@ -777,7 +766,8 @@
 
                 const formData = new FormData();
                 formData.append('AddressLevel', '2_level');
-                formData.append('Address', combinedStreet);
+                formData.append('Address', detailAddress);
+                formData.append('HouseNumberGroup', houseGroup);
                 formData.append('City', city);
                 formData.append('District', '');
                 formData.append('Ward', ward);
@@ -785,11 +775,11 @@
                 formData.append('Longitude', longitude);
                 formData.append('update_type', 'address');
 
-                submitAddressForm(formData, combinedStreet);
+                submitAddressForm(formData, houseGroup, detailAddress);
             });
         }
 
-        function submitAddressForm(formData, savedStreet) {
+        function submitAddressForm(formData, savedHouseGroup, savedDetailAddress) {
             const saveBtn = saveAddressBtn;
             const originalBtnText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...';
@@ -805,8 +795,8 @@
                     saveBtn.disabled = false;
 
                     if (data.success) {
-                        document.getElementById('Address').value = savedStreet;
-                        if (houseGroupInput) houseGroupInput.value = '';
+                        document.getElementById('Address').value = savedDetailAddress;
+                        if (houseGroupInput) houseGroupInput.value = savedHouseGroup;
 
                         Swal.fire({
                             title: 'Thành công',
@@ -822,7 +812,8 @@
                             const ward = document.getElementById('Ward').value.trim();
 
                             const combinedAddress = buildFullAddressString(
-                                savedStreet,
+                                savedHouseGroup,
+                                savedDetailAddress,
                                 ward,
                                 city
                             );

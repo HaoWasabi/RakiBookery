@@ -144,6 +144,7 @@ class OrderController extends BaseController
 
         if (!empty($_POST['new_address'])) {
             $Address = trim($_POST['new_address']);
+            $HouseNumberGroup = trim($_POST['new_house_group'] ?? '');
             $Ward = trim($_POST['new_ward'] ?? '');
             $addressLevel = ($_POST['address_level'] ?? '2_level') === '3_level' ? '3_level' : '2_level';
             $District = $addressLevel === '3_level' ? trim($_POST['new_district'] ?? '') : '';
@@ -162,7 +163,8 @@ class OrderController extends BaseController
                 $Ward,
                 $addressLevel,
                 $Latitude,
-                $Longitude
+                $Longitude,
+                $HouseNumberGroup !== '' ? $HouseNumberGroup : null
             );
         } else {
             $addressId = $_POST['address_id'];
