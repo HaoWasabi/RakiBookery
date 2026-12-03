@@ -137,7 +137,7 @@ class Book
     public function getAvailableBookById($bookID)
     {
         try {
-            $stmt = $this->conn->prepare("SELECT b.*, c.Name AS Category FROM book b JOIN category c ON b.CategoryID = c.CategoryID WHERE b.BookID = ? AND b.Status = 1");
+            $stmt = $this->conn->prepare("SELECT b.*, c.Name AS Category FROM book b JOIN category c ON b.CategoryID = c.CategoryID WHERE b.BookID = ? AND b.Status <> 0");
             $stmt->execute([$bookID]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {

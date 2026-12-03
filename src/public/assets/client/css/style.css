@@ -465,11 +465,26 @@ body {
 
 /* Out of stock styling for book cards */
 .book-card.out-of-stock .book-hover-actions {
-    opacity: 0.5;
+    opacity: 1;
 }
-
 .book-card.out-of-stock .action-btn {
     pointer-events: none;
+    opacity: 0.5;
+}
+.book-card.out-of-stock .buy-now-btn {
+    pointer-events: auto;
+    opacity: 1;
+}
+
+
+
+
+
+
+
+
+
+
 }
 
 /* Responsive styles */

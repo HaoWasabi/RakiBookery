@@ -123,7 +123,7 @@ class BookController extends BaseController
     {
         if ($this->useMock) {
             $book = MockBookData::getById((int) $bookId);
-            return ($book && $book['Status'] == 1) ? $book : null;
+            return ($book && $book['Status'] != 0) ? $book : null;
         }
         return $this->bookModel->getAvailableBookById($bookId);
     }

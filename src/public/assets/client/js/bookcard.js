@@ -23,7 +23,7 @@ export const createBookCard = (book) => {
 
                     <!-- Hover action buttons -->
                     <div class="book-hover-actions">
-                        <button class="action-btn buy-now-btn" data-book-id="${book.BookID}" ${isOutOfStock ? 'disabled' : ''} title="Xem chi ti&#7871;t">
+                        <button class="action-btn buy-now-btn" data-book-id="${book.BookID}" title="Xem chi ti&#7871;t">
                             <span class="btn-icon"><i class="fas fa-eye"></i></span>
                             <span class="btn-text">Xem chi ti&#7871;t</span>
                         </button>
