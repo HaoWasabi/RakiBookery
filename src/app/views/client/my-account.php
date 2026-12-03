@@ -357,28 +357,86 @@
                 mapInstance.setView([lat, lng], 16);
             }
 
+        function parseNominatimVietnamAddress(place) {
+            const addr = (place && place.address) ? place.address : {};
+            const displayParts = (place && place.display_name)
+                ? place.display_name.split(',').map(s => s.trim()).filter(Boolean)
+                : [];
+
+            const isProvinceLike = (str) => /^(Tỉnh|Thành phố)\s+/i.test(str) || ['Hà Nội', 'Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ', 'Đồng Nai', 'Bình Dương'].some(p => str.toLowerCase() === p.toLowerCase());
+            const isDistrictLike = (str) => /^(Quận|Huyện|Thị xã|Thành phố)\s+/i.test(str);
+            const isWardLike = (str) => /^(Phường|Xã|Thị trấn)\s+/i.test(str);
+            const isHamletLike = (str) => /^(Khu phố|KP|Ấp|Thôn|Xóm|Tổ|Bản|Buôn|Sóc)\b/i.test(str);
+
+            // 1. Tỉnh/Thành phố
+            let city = addr.state || addr.province || '';
+            if (!city && addr.city && isProvinceLike(addr.city)) {
+                city = addr.city;
+            }
+            if (!city) {
+                city = displayParts.find(p => isProvinceLike(p) && !isDistrictLike(p)) || addr.city || '';
+            }
+
+            // 2. Quận/Huyện (Tránh lấy nhầm Phường/Xã)
+            let district = '';
+            const districtCandidates = [addr.city_district, addr.district, addr.county, addr.town, addr.city];
+            for (const c of districtCandidates) {
+                if (c && c !== city && !isWardLike(c) && !isHamletLike(c)) {
+                    district = c;
+                    break;
+                }
+            }
+            if (!district) {
+                district = displayParts.find(p => p !== city && isDistrictLike(p) && !isWardLike(p)) || '';
+            }
+
+            // 3. Phường/Xã (Tránh lấy nhầm Khu phố / Ấp / Tổ)
+            let ward = '';
+            const wardCandidates = [addr.ward, addr.suburb, addr.village, addr.town, addr.quarter];
+            for (const c of wardCandidates) {
+                if (c && c !== city && c !== district && !isHamletLike(c) && !isDistrictLike(c)) {
+                    ward = c;
+                    break;
+                }
+            }
+            if (!ward) {
+                ward = displayParts.find(p => p !== city && p !== district && isWardLike(p)) || '';
+            }
+
+            // 4. Địa chỉ chi tiết (Số nhà + tên đường + Khu phố/Ấp/Thôn nếu có)
+            const streetPart = [addr.house_number, addr.road].filter(Boolean).join(' ');
+            const hamletPart = [addr.quarter, addr.neighbourhood, addr.hamlet].find(c => c && c !== ward && c !== district && c !== city) || '';
+            const detailParts = [streetPart, hamletPart].filter(Boolean);
+
+            let detailAddress = detailParts.join(', ');
+            if (!detailAddress && displayParts.length > 0) {
+                const firstPart = displayParts[0];
+                if (firstPart !== ward && firstPart !== district && firstPart !== city) {
+                    detailAddress = firstPart;
+                }
+            }
+
+            return { detailAddress, ward, district, city };
+        }
+
             if (shouldReverseGeocode) {
                 fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(fixedLat)}&lon=${encodeURIComponent(fixedLng)}&accept-language=vi`)
                     .then(res => res.json())
                     .then(place => {
                         if (!place || !place.address) return;
-                        const addr = place.address;
-                        const detailParts = [addr.house_number, addr.road].filter(Boolean);
-                        if (detailParts.length > 0) {
-                            document.getElementById('Address').value = detailParts.join(' ');
-                        } else if (place.display_name) {
-                            document.getElementById('Address').value = place.display_name.split(',')[0].trim();
+                        const parsed = parseNominatimVietnamAddress(place);
+
+                        if (parsed.detailAddress) {
+                            document.getElementById('Address').value = parsed.detailAddress;
                         }
-
-                        const city = addr.city || addr.state || addr.province || '';
-                        const district = addr.county || addr.suburb || addr.district || '';
-                        const ward = addr.quarter || addr.neighbourhood || addr.village || addr.ward || addr.suburb || '';
-
-                        if (city) document.getElementById('City').value = city;
-                        if (ward) document.getElementById('Ward').value = ward;
-
+                        if (parsed.city) {
+                            document.getElementById('City').value = parsed.city;
+                        }
+                        if (parsed.ward) {
+                            document.getElementById('Ward').value = parsed.ward;
+                        }
                         if (getSelectedAddressLevel() === '3_level') {
-                            document.getElementById('District').value = district;
+                            document.getElementById('District').value = parsed.district;
                         }
                     })
                     .catch(err => console.error('Reverse geocode error:', err));
