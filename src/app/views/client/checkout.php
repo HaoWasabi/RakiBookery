@@ -180,6 +180,13 @@
                                                     class="text-danger">*</span></label>
                                         </div>
                                     </div>
+                                    <div class="col-md-6" id="checkoutDistrictCol">
+                                        <div class="form-floating mb-3">
+                                            <input type="text" class="form-control" id="new_district" name="new_district"
+                                                placeholder="Quận/Huyện" value="">
+                                            <label for="new_district">Quận/Huyện</label>
+                                        </div>
+                                    </div>
                                     <div class="col-md-6" id="checkoutWardCol">
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="new_ward" name="new_ward"
@@ -298,10 +305,6 @@
                         <span id="orderSubtotal" class="fw-bold">0 ₫</span>
                     </div>
                     <hr>
-                    <div class="d-flex justify-content-between mb-3">
-                        <span>Tạm tính:</span>
-                        <span id="orderSubtotal" class="fw-bold">0 ₫</span>
-                    </div>
 
                     <!-- Promo Code -->
                     <div class="mb-3">
@@ -370,6 +373,25 @@
         let checkoutMapInstance = null;
         let checkoutMapMarker = null;
         const newHouseGroupInput = document.getElementById('new_house_group');
+
+        // ── Địa chỉ: radio cấp + ẩn/hiện quận huyện ─────────────────
+        const checkoutLevelRadios = document.querySelectorAll('input[name="checkout_address_level"]');
+        const checkoutDistrictCol = document.getElementById('checkoutDistrictCol');
+        const newDistrictInput = document.getElementById('new_district');
+
+        function getCheckoutAddressLevel() {
+            const r = document.querySelector('input[name="checkout_address_level"]:checked');
+            return r ? r.value : '3_level';
+        }
+
+        function syncCheckoutAddressLevelUI() {
+            if (checkoutDistrictCol) {
+                checkoutDistrictCol.style.display = getCheckoutAddressLevel() === '2_level' ? 'none' : '';
+            }
+        }
+
+        checkoutLevelRadios.forEach(r => r.addEventListener('change', syncCheckoutAddressLevelUI));
+        syncCheckoutAddressLevelUI();
 
 
 
@@ -994,11 +1016,11 @@
             } else {
                 const houseGroup = newHouseGroupInput ? newHouseGroupInput.value.trim() : '';
                 const detailAddress = document.getElementById('new_address').value.trim();
-                formData.append('address_level', '2_level');
+                formData.append('address_level', getCheckoutAddressLevel());
                 formData.append('new_address', detailAddress);
                 formData.append('new_house_group', houseGroup);
                 formData.append('new_ward', document.getElementById('new_ward').value);
-                formData.append('new_district', '');
+                formData.append('new_district', document.getElementById('new_district').value);
                 formData.append('new_city', document.getElementById('new_city').value);
                 formData.append('latitude', checkoutLatInput.value);
                 formData.append('longitude', checkoutLngInput.value);
@@ -1171,140 +1193,7 @@
 
         let savedAddressId = '<?= htmlspecialchars($user['AddressID'] ?? '0') ?>';
         const saveCheckoutAddressBtn = document.getElementById('saveCheckoutAddressBtn');
-
-        function buildFullCheckoutAddressString(houseGroup, detailAddress, ward, city) {
-            const parts = [];
-            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
-            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
-            const cleanWard = (ward || '').trim().replace(/^,+|,+$/g, '').trim();
-            const cleanCity = (city || '').trim().replace(/^,+|,+$/g, '').trim();
-
-            if (cleanHouse) parts.push(cleanHouse);
-            if (cleanDetail) parts.push(cleanDetail);
-            if (cleanWard) parts.push(cleanWard);
-            if (cleanCity) parts.push(cleanCity);
-
-            return parts.join(', ');
-        }
-
-        if (saveCheckoutAddressBtn) {
-            saveCheckoutAddressBtn.addEventListener('click', function () {
-                const detailAddressInput = document.getElementById('new_address');
-                const cityInput = document.getElementById('new_city');
-                const wardInput = document.getElementById('new_ward');
-
-                const houseGroup = newHouseGroupInput ? newHouseGroupInput.value.trim() : '';
-                const detailAddress = detailAddressInput.value.trim();
-                const city = cityInput.value.trim();
-                const ward = wardInput.value.trim();
-                const latitude = checkoutLatInput.value.trim();
-                const longitude = checkoutLngInput.value.trim();
-
-                let firstInvalid = null;
-                [detailAddressInput, cityInput, wardInput].forEach(input => {
-                    if (!input.value.trim()) {
-                        input.classList.add('is-invalid');
-                        if (!firstInvalid) firstInvalid = input;
-                    } else {
-                        input.classList.remove('is-invalid');
-                    }
-                });
-
-                if (firstInvalid) {
-                    errorAlert.classList.remove('d-none');
-                    errorAlertMessage.textContent = 'Vui lòng nhập đầy đủ Địa chỉ chi tiết, Tỉnh/Thành phố và Phường/Xã trước khi lưu.';
-                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    firstInvalid.focus();
-                    return;
-                }
-
-                errorAlert.classList.add('d-none');
-
-                const formData = new FormData();
-                formData.append('AddressLevel', '2_level');
-                formData.append('Address', detailAddress);
-                formData.append('HouseNumberGroup', houseGroup);
-                formData.append('City', city);
-                formData.append('District', '');
-                formData.append('Ward', ward);
-                formData.append('Latitude', latitude);
-                formData.append('Longitude', longitude);
-                formData.append('update_type', 'address');
-
-                const originalBtnHtml = saveCheckoutAddressBtn.innerHTML;
-                saveCheckoutAddressBtn.disabled = true;
-                saveCheckoutAddressBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Đang lưu...';
-
-                fetch('/my-account/update', {
-                    method: 'POST',
-                    body: formData
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        saveCheckoutAddressBtn.disabled = false;
-                        saveCheckoutAddressBtn.innerHTML = originalBtnHtml;
-
-                        if (data.success) {
-                            if (data.data && data.data.AddressID) {
-                                savedAddressId = String(data.data.AddressID);
-                            }
-
-                            const addressIdInput = document.getElementById('address_id');
-                            if (addressIdInput) {
-                                addressIdInput.value = savedAddressId;
-                            }
-
-                            const combinedAddress = buildFullCheckoutAddressString(
-                                houseGroup,
-                                detailAddress,
-                                ward,
-                                city
-                            );
-
-                            const addressTextEl = document.getElementById('checkoutDefaultAddressText');
-                            if (addressTextEl) {
-                                addressTextEl.innerHTML = `<i class="fas fa-map-marker-alt me-2 text-danger"></i> ${combinedAddress}`;
-                            }
-
-                            Swal.fire({
-                                title: 'Thành công',
-                                text: 'Địa chỉ đã được cập nhật thành công!',
-                                icon: 'success',
-                                confirmButtonColor: '#e74c3c',
-                                confirmButtonText: 'OK'
-                            }).then(() => {
-                                displayAddressSection.style.display = 'block';
-                                newAddressSection.style.display = 'none';
-                                if (newAddressBtn) newAddressBtn.style.display = 'inline-block';
-
-                                detailAddressInput.required = false;
-                                cityInput.required = false;
-                                wardInput.required = false;
-                            });
-                        } else {
-                            Swal.fire({
-                                title: 'Lỗi',
-                                text: data.message || 'Có lỗi xảy ra khi cập nhật địa chỉ',
-                                icon: 'error',
-                                confirmButtonColor: '#e74c3c',
-                                confirmButtonText: 'OK'
-                            });
-                        }
-                    })
-                    .catch(error => {
-                        saveCheckoutAddressBtn.disabled = false;
-                        saveCheckoutAddressBtn.innerHTML = originalBtnHtml;
-                        console.error('Save checkout address error:', error);
-                        Swal.fire({
-                            title: 'Lỗi',
-                            text: 'Có lỗi xảy ra khi kết nối đến máy chủ',
-                            icon: 'error',
-                            confirmButtonColor: '#e74c3c',
-                            confirmButtonText: 'OK'
-                        });
-                    });
-            });
-        }
+        const useDefaultAddressBtn = document.getElementById('useDefaultAddressBtn');
 
         if (cancelNewAddressBtn) {
             cancelNewAddressBtn.addEventListener('click', function () {
@@ -1318,9 +1207,6 @@
                 document.getElementById('address_id').value = savedAddressId;
             });
         }
-
-        const saveCheckoutAddressBtn = document.getElementById('saveCheckoutAddressBtn');
-        const useDefaultAddressBtn = document.getElementById('useDefaultAddressBtn');
 
         if (saveCheckoutAddressBtn) {
             saveCheckoutAddressBtn.addEventListener('click', function () {

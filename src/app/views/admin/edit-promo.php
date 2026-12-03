@@ -63,6 +63,15 @@
                     <button type="button" class="btn btn-primary" id="edit-btn">
                         <i class="fas fa-edit mr-2"></i> Chỉnh sửa
                     </button>
+                    <?php if (($promo['Status'] ?? 1) == 1): ?>
+                        <button type="button" class="btn btn-danger ms-2" id="delete-promo-btn">
+                            <i class="fas fa-eye-slash me-1"></i> Ẩn
+                        </button>
+                    <?php else: ?>
+                        <button type="button" class="btn btn-success ms-2" id="restore-promo-btn">
+                            <i class="fas fa-eye me-1"></i> Hiện
+                        </button>
+                    <?php endif; ?>
                 </div>
             </form>
         </div>
@@ -165,4 +174,52 @@
             });
         });
     });
+
+    // ── Ẩn / Hiện khuyến mãi ─────────────────────────────────────
+    const promoId   = <?= intval($promo['PromoID']) ?>;
+    const promoName = <?= json_encode($promo['Name']) ?>;
+
+    function callPromoAction(endpoint, confirmTitle, confirmMsg) {
+        showConfirmation(confirmTitle, confirmMsg, function () {
+            const loading = Swal.fire({
+                title: 'Đang xử lý...', allowOutsideClick: false,
+                showConfirmButton: false, didOpen: () => Swal.showLoading()
+            });
+            fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: promoId })
+            })
+            .then(r => r.json())
+            .then(data => {
+                loading.close();
+                if (data.success) {
+                    Swal.fire({ title: 'Thành công', text: data.message, icon: 'success',
+                        confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                        .then(() => window.location.reload());
+                } else {
+                    showError('Lỗi', data.message);
+                }
+            })
+            .catch(() => { loading.close(); showError('Lỗi', 'Đã xảy ra lỗi, vui lòng thử lại.'); });
+        });
+    }
+
+    const deletePromoBtn = document.getElementById('delete-promo-btn');
+    if (deletePromoBtn) {
+        deletePromoBtn.addEventListener('click', function () {
+            callPromoAction('/admin/promos/delete',
+                'Xác nhận ẩn khuyến mãi',
+                `Khuyến mãi "<strong>${promoName}</strong>" sẽ bị ẩn. Các đơn hàng cũ vẫn giữ nguyên thông tin.`);
+        });
+    }
+
+    const restorePromoBtn = document.getElementById('restore-promo-btn');
+    if (restorePromoBtn) {
+        restorePromoBtn.addEventListener('click', function () {
+            callPromoAction('/admin/promos/restore',
+                'Xác nhận hiển thị lại',
+                `Bạn có chắc chắn muốn hiển thị lại khuyến mãi "<strong>${promoName}</strong>"?`);
+        });
+    }
 </script>

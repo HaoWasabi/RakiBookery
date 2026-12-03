@@ -28,6 +28,15 @@
                     <button type="button" class="btn btn-primary" id="edit-btn">
                         <i class="fas fa-edit mr-2"></i> Chỉnh sửa
                     </button>
+                    <?php if ($book['Status'] == 1): ?>
+                        <button type="button" class="btn btn-danger ms-2" id="delete-btn">
+                            <i class="fas fa-trash me-1"></i> Xóa/Ẩn
+                        </button>
+                    <?php else: ?>
+                        <button type="button" class="btn btn-success ms-2" id="restore-btn">
+                            <i class="fas fa-undo me-1"></i> Hiện
+                        </button>
+                    <?php endif; ?>
                 </div>
             </form>
         </div>
@@ -222,4 +231,52 @@
             });
         });
     });
+
+    // ── Xóa/Ẩn và Hiện sản phẩm ──────────────────────────────────
+    const bookId = <?= intval($book['BookID']) ?>;
+    const bookName = <?= json_encode($book['Name']) ?>;
+
+    function callProductAction(action, confirmTitle, confirmMsg, successMsg) {
+        showConfirmation(confirmTitle, confirmMsg, function () {
+            const loadingSwal = Swal.fire({
+                title: 'Đang xử lý...', allowOutsideClick: false,
+                allowEscapeKey: false, showConfirmButton: false,
+                didOpen: () => Swal.showLoading()
+            });
+            fetch('/api/products/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product_id: bookId, action })
+            })
+            .then(r => r.json())
+            .then(data => {
+                loadingSwal.close();
+                if (data.success) {
+                    Swal.fire({ title: 'Thành công', text: successMsg, icon: 'success', confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                        .then(() => window.location.reload());
+                } else {
+                    showError('Lỗi', data.message);
+                }
+            })
+            .catch(() => { loadingSwal.close(); showError('Lỗi', 'Đã xảy ra lỗi khi xử lý yêu cầu.'); });
+        });
+    }
+
+    const deleteBtn = document.getElementById('delete-btn');
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function () {
+            callProductAction('delete', 'Xác nhận xóa sản phẩm',
+                'Nếu sản phẩm đã được bán/đặt trước đó, nó sẽ bị ẩn.',
+                'Sản phẩm đã được ẩn thành công.');
+        });
+    }
+
+    const restoreBtn = document.getElementById('restore-btn');
+    if (restoreBtn) {
+        restoreBtn.addEventListener('click', function () {
+            callProductAction('restore', 'Xác nhận hiển thị lại sản phẩm',
+                `Bạn có chắc chắn muốn hiển thị lại sản phẩm "${bookName}"?`,
+                'Sản phẩm đã được hiển thị lại thành công.');
+        });
+    }
 </script>

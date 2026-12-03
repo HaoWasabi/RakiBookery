@@ -268,10 +268,77 @@ $pct = min(($statusStage/3)*100, 100);
 
 </div><!-- end container-fluid -->
 
+<?php if ($order['Status'] === 'pending' || $order['Status'] === 'confirmed'): ?>
+<div class="d-flex justify-content-end gap-2 mt-3 mb-4 px-4">
+    <?php if ($order['Status'] === 'pending'): ?>
+        <button type="button" class="btn btn-success fw-bold order-action-btn" data-status="confirmed">
+            <i class="fas fa-check me-1"></i> Xác nhận
+        </button>
+        <button type="button" class="btn btn-danger fw-bold order-action-btn" data-status="canceled">
+            <i class="fas fa-times me-1"></i> Hủy đơn
+        </button>
+    <?php elseif ($order['Status'] === 'confirmed'): ?>
+        <button type="button" class="btn btn-success fw-bold order-action-btn" data-status="delivered_success">
+            <i class="fa-solid fa-truck-fast me-1"></i> Giao hàng
+        </button>
+        <button type="button" class="btn btn-danger fw-bold order-action-btn" data-status="canceled">
+            <i class="fas fa-times me-1"></i> Hủy đơn
+        </button>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[title]').forEach(function(el) {
         new bootstrap.Tooltip(el);
+    });
+
+    // ── Xác nhận / Hủy / Giao hàng ───────────────────────────────
+    const statusLabels = {
+        confirmed:          'Xác nhận đơn hàng',
+        delivered_success:  'Giao hàng thành công',
+        canceled:           'Hủy đơn hàng'
+    };
+    const statusMessages = {
+        confirmed:          'Bạn có chắc chắn muốn xác nhận đơn hàng này?',
+        delivered_success:  'Bạn có chắc chắn muốn đánh dấu đơn hàng này đã giao thành công?',
+        canceled:           'Bạn có chắc chắn muốn hủy đơn hàng này?'
+    };
+
+    document.querySelectorAll('.order-action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const newStatus = this.dataset.status;
+            const orderId   = <?= intval($order['OrderID']) ?>;
+
+            showConfirmation(
+                statusLabels[newStatus] || 'Xác nhận',
+                statusMessages[newStatus] || 'Bạn có chắc chắn?',
+                function () {
+                    const loadingSwal = Swal.fire({
+                        title: 'Đang xử lý...', allowOutsideClick: false,
+                        allowEscapeKey: false, showConfirmButton: false,
+                        didOpen: () => Swal.showLoading()
+                    });
+                    fetch('/api/orders/update-status', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ orderId: orderId, status: newStatus })
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        loadingSwal.close();
+                        if (data.success) {
+                            Swal.fire({ title: 'Thành công', text: data.message, icon: 'success', confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                                .then(() => window.location.reload());
+                        } else {
+                            showError('Lỗi', data.message);
+                        }
+                    })
+                    .catch(() => { loadingSwal.close(); showError('Lỗi', 'Đã xảy ra lỗi khi xử lý yêu cầu.'); });
+                }
+            );
+        });
     });
 });
 </script>

@@ -95,6 +95,7 @@
                                 $hasAddress = isset($user) && !empty($user['Address']);
                                 $currentLat = $user['Latitude'] ?? '';
                                 $currentLng = $user['Longitude'] ?? '';
+                                $currentLevel = $user['AddressLevel'] ?? '3_level';
                                 ?>
                                 <div class="address-buttons">
                                     <button type="button" class="btn btn-sm btn-outline-primary" id="changeAddressBtn">
@@ -241,6 +242,15 @@
                                                 </div>
                                             </div>
 
+                                            <div class="col-md-6 mb-3 mb-md-0" id="districtCol">
+                                                <div class="form-floating">
+                                                    <input type="text" class="form-control" id="District" name="District"
+                                                        placeholder="Quận/Huyện"
+                                                        value="<?php echo isset($user['District']) ? htmlspecialchars($user['District']) : ''; ?>">
+                                                    <label for="District">Quận/Huyện</label>
+                                                </div>
+                                            </div>
+
                                             <div class="col-md-6" id="wardCol">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="Ward" name="Ward"
@@ -360,6 +370,24 @@
         const nameField = document.getElementById('Name');
         const phoneField = document.getElementById('Phone');
         const houseGroupInput = document.getElementById('HouseNumberGroup');
+
+        // ── Địa chỉ: radio cấp + ẩn/hiện quận huyện ─────────────────
+        const addressLevelRadios = document.querySelectorAll('input[name="AddressLevel"]');
+        const districtCol = document.getElementById('districtCol');
+
+        function getSelectedAddressLevel() {
+            const r = document.querySelector('input[name="AddressLevel"]:checked');
+            return r ? r.value : '3_level';
+        }
+
+        function syncAddressLevelUI() {
+            if (districtCol) {
+                districtCol.style.display = getSelectedAddressLevel() === '2_level' ? 'none' : '';
+            }
+        }
+
+        addressLevelRadios.forEach(r => r.addEventListener('change', syncAddressLevelUI));
+        syncAddressLevelUI();
 
         function buildFullAddressString(houseGroup, detailAddress, ward, city) {
             const parts = [];
@@ -863,11 +891,11 @@
                 // để tránh lần sau mở lại bị hiện số nhà trong ô "Đường, Khu phố"
 
                 const formData = new FormData();
-                formData.append('AddressLevel', '2_level');
+                formData.append('AddressLevel', getSelectedAddressLevel());
                 formData.append('Address', detailAddress);
                 formData.append('HouseNumberGroup', houseGroup);
                 formData.append('City', city);
-                formData.append('District', '');
+                formData.append('District', getSelectedAddressLevel() === '3_level' ? (document.getElementById('District').value.trim()) : '');
                 formData.append('Ward', ward);
                 formData.append('Latitude', latitude);
                 formData.append('Longitude', longitude);

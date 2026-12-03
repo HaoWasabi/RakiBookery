@@ -8,9 +8,11 @@
                 </span>
             <?php endif; ?>
         </h1>
-        <a href="javascript:history.back()" class="btn btn-secondary">
-            <i class="fas fa-arrow-left mr-2"></i> Quay lại
-        </a>
+        <div class="d-flex gap-2">
+            <a href="javascript:history.back()" class="btn btn-secondary">
+                <i class="fas fa-arrow-left mr-2"></i> Quay lại
+            </a>
+        </div>
     </div>
 
     <div class="card mb-4">
@@ -45,8 +47,17 @@
                     <button type="button" class="btn btn-primary" id="edit-btn">
                         <i class="fas fa-edit mr-2"></i> Chỉnh sửa
                     </button>
+                    <?php else: ?>
+                    <!-- Trang user/admin khác: nút Khóa/Mở khóa -->
+                    <?php $canToggle = !($user['Role'] === 'admin' && ($adminCount ?? 2) <= 1); ?>
+                    <button type="button"
+                        class="btn <?= $user['Status'] == 1 ? 'btn-warning' : 'btn-success' ?>"
+                        id="toggle-status-btn"
+                        <?= $canToggle ? '' : 'disabled title="Không thể khóa tài khoản admin duy nhất"' ?>>
+                        <i class="fas fa-<?= $user['Status'] == 1 ? 'lock' : 'unlock' ?> me-1"></i>
+                        <?= $user['Status'] == 1 ? 'Khóa' : 'Mở khóa' ?>
+                    </button>
                     <?php endif; ?>
-                    <!-- Trang user/admin khác: không có nút, form luôn khóa (xử lý trong JS) -->
                 </div>
             </form>
         </div>
@@ -205,4 +216,43 @@
         });
         <?php endif; ?>
     });
+
+    // ── Khóa / Mở khóa tài khoản ─────────────────────────────────
+    const toggleStatusBtn = document.getElementById('toggle-status-btn');
+    if (toggleStatusBtn) {
+        const userId   = <?= intval($user['UserID']) ?>;
+        const userName = <?= json_encode($user['Name']) ?>;
+        const currentStatus = <?= intval($user['Status']) ?>;
+
+        toggleStatusBtn.addEventListener('click', function () {
+            const action = currentStatus == 1 ? 'khóa' : 'mở khóa';
+            showConfirmation(
+                `Xác nhận ${action} tài khoản`,
+                `Bạn có chắc chắn muốn ${action} tài khoản của "${userName}"?`,
+                function () {
+                    const loadingSwal = Swal.fire({
+                        title: 'Đang xử lý...', allowOutsideClick: false,
+                        allowEscapeKey: false, showConfirmButton: false,
+                        didOpen: () => Swal.showLoading()
+                    });
+                    fetch('/api/users/toggle-status', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ UserID: userId })
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        loadingSwal.close();
+                        if (data.success) {
+                            Swal.fire({ title: 'Thành công', text: data.message, icon: 'success', confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                                .then(() => window.location.reload());
+                        } else {
+                            showError('Lỗi', data.message);
+                        }
+                    })
+                    .catch(() => { loadingSwal.close(); showError('Lỗi', 'Đã xảy ra lỗi khi xử lý yêu cầu.'); });
+                }
+            );
+        });
+    }
 </script>
