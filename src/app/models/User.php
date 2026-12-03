@@ -46,7 +46,7 @@ class User extends BaseModel
                 isset($userData['Latitude']) ||
                 isset($userData['Longitude'])
             ) {
-                $addressLevel = $userData['AddressLevel'] ?? '3_level';
+                $addressLevel = $userData['AddressLevel'] ?? '2_level';
                 $latitude = $userData['Latitude'] ?? null;
                 $longitude = $userData['Longitude'] ?? null;
 
@@ -383,7 +383,7 @@ class User extends BaseModel
                     $userData['City'] ?? null,
                     $userData['District'] ?? null,
                     $userData['Ward'] ?? null,
-                    $userData['AddressLevel'] ?? '3_level',
+                    $userData['AddressLevel'] ?? '2_level',
                     $userData['Latitude'] ?? null,
                     $userData['Longitude'] ?? null
                 ]);

@@ -59,7 +59,7 @@ class Address
         }
     }
 
-    public function create($address, $city, $district, $ward, $addressLevel = '3_level', $latitude = null, $longitude = null)
+    public function create($address, $city, $district, $ward, $addressLevel = '2_level', $latitude = null, $longitude = null)
     {
         try {
             $query = "INSERT INTO " . $this->table . " (Address, City, District, Ward, AddressLevel, Latitude, Longitude)
@@ -73,7 +73,7 @@ class Address
         }
     }
 
-    public function update($id, $address, $city, $district, $ward, $addressLevel = '3_level', $latitude = null, $longitude = null)
+    public function update($id, $address, $city, $district, $ward, $addressLevel = '2_level', $latitude = null, $longitude = null)
     {
         try {
             $query = "UPDATE " . $this->table . "

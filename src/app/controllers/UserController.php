@@ -163,7 +163,7 @@ class UserController extends BaseController
         $addressFields = ['Address', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
 
         if (array_intersect($addressFields, array_keys($updateData))) {
-            $level = $updateData['AddressLevel'] ?? ($currentUser['AddressLevel'] ?? '3_level');
+            $level = $updateData['AddressLevel'] ?? '2_level';
             $updateData['AddressLevel'] = $level;
 
             $addrVal = $updateData['Address'] ?? ($currentUser['Address'] ?? '');
