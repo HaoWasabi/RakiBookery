@@ -453,33 +453,6 @@
     .review-star.is-active { color: #f0ad00; }
     .review-star:disabled { cursor: not-allowed; opacity: .65; }
     .review-disabled { background: #f8f9fa; border-radius: .5rem; padding: 1rem; }
-    .review-submitted-box {
-        background-color: #eaf7ee;
-        border: 1px solid #b7e4c7;
-        border-radius: .5rem;
-        padding: .875rem 1rem;
-        color: #1b4332;
-    }
-    .review-submitted-title {
-        font-weight: 600;
-        color: #198754;
-        margin-bottom: .35rem;
-    }
-    .review-submitted-stars {
-        display: inline-flex;
-        align-items: center;
-        gap: .2rem;
-        margin-bottom: .35rem;
-        font-size: 1.15rem;
-        line-height: 1;
-    }
-    .review-submitted-stars .star-filled { color: #f0ad00; }
-    .review-submitted-stars .star-empty { color: #cbd0d5; }
-    .review-submitted-comment {
-        color: #212529;
-        white-space: pre-line;
-        word-break: break-word;
-    }
 </style>
 
 <!-- Custom JavaScript -->
@@ -579,38 +552,6 @@
             });
             paintStars(ratingInput ? ratingInput.value : 0);
 
-            const escapeHtml = str => String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-
-            const renderSubmittedReviewBox = (container, ratingValue, commentValue) => {
-                const numericRating = Math.max(1, Math.min(5, Number(ratingValue) || 5));
-                let starsHtml = '';
-                for (let i = 1; i <= 5; i++) {
-                    starsHtml += `<span class="${i <= numericRating ? 'star-filled' : 'star-empty'}">&#9733;</span>`;
-                }
-                const cleanComment = (commentValue || '').trim();
-                const commentHtml = cleanComment
-                    ? escapeHtml(cleanComment)
-                    : '<span class="text-muted fst-italic">Không có nhận xét kèm theo.</span>';
-
-                container.innerHTML = `
-                    <div class="review-submitted-box">
-                        <div class="review-submitted-title">
-                            <i class="fas fa-check-circle me-1"></i> Đã đánh giá
-                        </div>
-                        <div class="review-submitted-stars">
-                            ${starsHtml}
-                            <span class="ms-2 small text-dark fw-medium">${numericRating}/5 sao</span>
-                        </div>
-                        <div class="review-submitted-comment">${commentHtml}</div>
-                    </div>
-                `;
-            };
-
             form.addEventListener('submit', async event => {
                 event.preventDefault();
                 const submitButton = form.querySelector('button[type="submit"]');
@@ -621,11 +562,6 @@
                     return;
                 }
 
-                const submittedRating = ratingInput.value;
-                const commentField = form.querySelector('textarea[name="comment"]');
-                const submittedComment = commentField ? commentField.value : '';
-                const reviewPanel = form.closest('.book-review-panel') || form.parentElement;
-
                 submitButton.disabled = true;
                 try {
                     const response = await fetch('/api/reviews/submit', {
@@ -635,27 +571,11 @@
                     });
                     const data = await response.json();
                     if (!response.ok || !data.success) {
-                        const msg = data.message || 'Không thể gửi đánh giá.';
-                        if (msg.includes('đã đánh giá')) {
-                            if (reviewPanel) {
-                                renderSubmittedReviewBox(
-                                    reviewPanel,
-                                    (data.review && data.review.Rating) || submittedRating,
-                                    (data.review && data.review.Comment) || submittedComment
-                                );
-                            }
-                            return;
-                        }
-                        throw new Error(msg);
+                        throw new Error(data.message || 'Không thể gửi đánh giá.');
                     }
-
-                    if (reviewPanel) {
-                        renderSubmittedReviewBox(reviewPanel, submittedRating, submittedComment);
-                    }
-
-                    showSweetAlert(data.message || 'Cảm ơn bạn đã gửi đánh giá!', {
+                    showSweetAlert(data.message, {
                         icon: 'success', title: 'Đánh giá thành công'
-                    });
+                    }).then(() => window.location.reload());
                 } catch (error) {
                     showSweetAlert(error.message || 'Đã xảy ra lỗi khi gửi đánh giá.', {
                         icon: 'error', title: 'Không thể gửi đánh giá'

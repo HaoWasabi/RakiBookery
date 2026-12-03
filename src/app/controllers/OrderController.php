@@ -122,13 +122,8 @@ class OrderController extends BaseController
 
     public function getOrderDetailById()
     {
-        $rawId = $_GET['id'] ?? $_GET['orderId'] ?? 0;
-        $orderId = intval($rawId);
-        if ($orderId <= 0) {
-            return null;
-        }
-        $userId = $_SESSION['UserID'] ?? null;
-        $orderData = $this->orderModel->getOrderById($orderId, $userId);
+        $orderId = intval($_GET['orderId']);
+        $orderData = $this->orderModel->getOrderById($orderId);
         return $orderData;
     }
 

@@ -326,17 +326,13 @@ class Order
             $stmt = $this->conn->prepare("
                 SELECT 
                     od.ProductID, b.Name AS ProductName, b.Author, b.ImageURL,
-                    od.Quantity, od.Price, c.Name AS Category,
-                    r.ReviewID, r.Rating AS ReviewRating, r.Comment AS ReviewComment, r.CreatedAt AS ReviewCreatedAt
+                    od.Quantity, od.Price, c.Name AS Category
                 FROM orderdetail od
                 JOIN book b ON od.ProductID = b.BookID
                 JOIN category c ON b.CategoryID = c.CategoryID
-                LEFT JOIN review r ON r.OrderID = od.OrderID
-                    AND r.BookID = od.ProductID
-                    AND r.UserID = ?
                 WHERE od.OrderID = ?
             ");
-            $stmt->execute([$order['UserID'], $orderId]);
+            $stmt->execute([$orderId]);
             $orderDetails = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $order['OrderDetails'] = $orderDetails;
