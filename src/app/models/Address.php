@@ -46,7 +46,7 @@ class Address
     public function getUserAddress($userId)
     {
         try {
-            $query = "SELECT a.AddressID, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
+            $query = "SELECT a.AddressID, a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
                       FROM user u
                       JOIN address a ON u.AddressID = a.AddressID
                       WHERE u.UserID = ?";
@@ -59,13 +59,13 @@ class Address
         }
     }
 
-    public function create($address, $city, $district, $ward, $addressLevel = '3_level', $latitude = null, $longitude = null)
+    public function create($address, $city, $district, $ward, $addressLevel = '2_level', $latitude = null, $longitude = null, $houseNumberGroup = null)
     {
         try {
-            $query = "INSERT INTO " . $this->table . " (Address, City, District, Ward, AddressLevel, Latitude, Longitude)
-                      VALUES (?, ?, ?, ?, ?, ?, ?)";
+            $query = "INSERT INTO " . $this->table . " (Address, HouseNumberGroup, City, District, Ward, AddressLevel, Latitude, Longitude)
+                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->conn->prepare($query);
-            $stmt->execute([$address, $city, $district, $ward, $addressLevel, $latitude, $longitude]);
+            $stmt->execute([$address, $houseNumberGroup, $city, $district, $ward, $addressLevel, $latitude, $longitude]);
             return $this->conn->lastInsertId();
         } catch (PDOException $e) {
             error_log("Lỗi khi tạo địa chỉ mới: " . $e->getMessage());
@@ -73,14 +73,14 @@ class Address
         }
     }
 
-    public function update($id, $address, $city, $district, $ward, $addressLevel = '3_level', $latitude = null, $longitude = null)
+    public function update($id, $address, $city, $district, $ward, $addressLevel = '2_level', $latitude = null, $longitude = null, $houseNumberGroup = null)
     {
         try {
             $query = "UPDATE " . $this->table . "
-                      SET Address = ?, City = ?, District = ?, Ward = ?, AddressLevel = ?, Latitude = ?, Longitude = ?
+                      SET Address = ?, HouseNumberGroup = ?, City = ?, District = ?, Ward = ?, AddressLevel = ?, Latitude = ?, Longitude = ?
                       WHERE AddressID = ?";
             $stmt = $this->conn->prepare($query);
-            return $stmt->execute([$address, $city, $district, $ward, $addressLevel, $latitude, $longitude, $id]);
+            return $stmt->execute([$address, $houseNumberGroup, $city, $district, $ward, $addressLevel, $latitude, $longitude, $id]);
         } catch (PDOException $e) {
             error_log("Lỗi khi cập nhật địa chỉ: " . $e->getMessage());
             return false;

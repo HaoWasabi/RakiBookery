@@ -93,7 +93,6 @@
                                 <h5 class="mb-0">Địa chỉ giao hàng mặc định</h5>
                                 <?php
                                 $hasAddress = isset($user) && !empty($user['Address']);
-                                $currentLevel = $user['AddressLevel'] ?? '3_level';
                                 $currentLat = $user['Latitude'] ?? '';
                                 $currentLng = $user['Longitude'] ?? '';
                                 ?>
@@ -113,14 +112,14 @@
                                                 <i class="fas fa-map-marker-alt me-2 text-danger"></i>
                                                 <?php
                                                 $addressParts = [];
+                                                if (!empty($user['HouseNumberGroup'])) {
+                                                    $addressParts[] = $user['HouseNumberGroup'];
+                                                }
                                                 if (!empty($user['Address'])) {
                                                     $addressParts[] = $user['Address'];
                                                 }
                                                 if (!empty($user['Ward'])) {
                                                     $addressParts[] = $user['Ward'];
-                                                }
-                                                if (($currentLevel === '3_level') && !empty($user['District'])) {
-                                                    $addressParts[] = $user['District'];
                                                 }
                                                 if (!empty($user['City'])) {
                                                     $addressParts[] = $user['City'];
@@ -232,7 +231,7 @@
                                         </div>
 
                                         <div class="row mb-3">
-                                            <div class="col-md-4 mb-3 mb-md-0" id="cityCol">
+                                            <div class="col-md-6 mb-3 mb-md-0" id="cityCol">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="City" name="City"
                                                         placeholder="Tỉnh/Thành phố"
@@ -242,17 +241,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="col-md-4 mb-3 mb-md-0" id="districtCol">
-                                                <div class="form-floating">
-                                                    <input type="text" class="form-control" id="District"
-                                                        name="District" placeholder="Quận/Huyện"
-                                                        value="<?php echo isset($user['District']) ? htmlspecialchars($user['District']) : ''; ?>">
-                                                    <label for="District">Quận/Huyện <span
-                                                            class="text-danger" id="districtRequiredMark">*</span></label>
-                                                </div>
-                                            </div>
-
-                                            <div class="col-md-4" id="wardCol">
+                                            <div class="col-md-6" id="wardCol">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="Ward" name="Ward"
                                                         placeholder="Phường/Xã"
@@ -354,12 +343,7 @@
         const displayAddressSection = document.getElementById('displayAddressSection');
         const editAddressSection = document.getElementById('editAddressSection');
 
-        // Address level & map elements
-        const levelRadios = document.querySelectorAll('.address-level-radio');
-        const districtCol = document.getElementById('districtCol');
-        const cityCol = document.getElementById('cityCol');
-        const wardCol = document.getElementById('wardCol');
-        const districtInput = document.getElementById('District');
+        // Map elements
         const latInput = document.getElementById('Latitude');
         const lngInput = document.getElementById('Longitude');
         const toggleMapPickerBtn = document.getElementById('toggleMapPickerBtn');
@@ -377,55 +361,20 @@
         const phoneField = document.getElementById('Phone');
         const houseGroupInput = document.getElementById('HouseNumberGroup');
 
-        function buildFullAddressString(houseGroup, detailAddress, ward, district, city, addressLevel) {
+        function buildFullAddressString(houseGroup, detailAddress, ward, city) {
             const parts = [];
             const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
             const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
             const cleanWard = (ward || '').trim().replace(/^,+|,+$/g, '').trim();
-            const cleanDistrict = (district || '').trim().replace(/^,+|,+$/g, '').trim();
             const cleanCity = (city || '').trim().replace(/^,+|,+$/g, '').trim();
 
             if (cleanHouse) parts.push(cleanHouse);
             if (cleanDetail) parts.push(cleanDetail);
             if (cleanWard) parts.push(cleanWard);
-            if (addressLevel === '3_level' && cleanDistrict) parts.push(cleanDistrict);
             if (cleanCity) parts.push(cleanCity);
 
             return parts.join(', ');
         }
-
-        function buildCombinedStreetAddress(houseGroup, detailAddress) {
-            const cleanHouse = (houseGroup || '').trim().replace(/^,+|,+$/g, '').trim();
-            const cleanDetail = (detailAddress || '').trim().replace(/^,+|,+$/g, '').trim();
-            if (cleanHouse && cleanDetail) {
-                return `${cleanHouse}, ${cleanDetail}`;
-            }
-            return cleanHouse || cleanDetail;
-        }
-
-        function getSelectedAddressLevel() {
-            const checked = document.querySelector('.address-level-radio:checked');
-            return checked ? checked.value : '3_level';
-        }
-
-        function syncAddressLevelUI() {
-            const level = getSelectedAddressLevel();
-            if (level === '2_level') {
-                districtCol.style.display = 'none';
-                districtInput.value = '';
-                cityCol.className = 'col-md-6 mb-3 mb-md-0';
-                wardCol.className = 'col-md-6';
-            } else {
-                districtCol.style.display = 'block';
-                cityCol.className = 'col-md-4 mb-3 mb-md-0';
-                districtCol.className = 'col-md-4 mb-3 mb-md-0';
-                wardCol.className = 'col-md-4';
-            }
-        }
-
-        levelRadios.forEach(radio => {
-            radio.addEventListener('change', syncAddressLevelUI);
-        });
 
         function isVietnamCoords(lat, lng) {
             return lat >= 8.0 && lat <= 23.6 && lng >= 102.0 && lng <= 110.0;
@@ -863,7 +812,6 @@
             changeAddressBtn.addEventListener('click', function () {
                 displayAddressSection.style.display = 'none';
                 editAddressSection.style.display = 'block';
-                syncAddressLevelUI();
             });
         }
 
@@ -889,29 +837,20 @@
 
         if (saveAddressBtn) {
             saveAddressBtn.addEventListener('click', function () {
-                const addressLevel = getSelectedAddressLevel();
                 const houseGroup = houseGroupInput ? houseGroupInput.value.trim() : '';
                 const detailAddress = document.getElementById('Address').value.trim();
                 const city = document.getElementById('City').value.trim();
-                const district = addressLevel === '3_level' ? document.getElementById('District').value.trim() : '';
                 const ward = document.getElementById('Ward').value.trim();
                 const latitude = latInput.value.trim();
                 const longitude = lngInput.value.trim();
 
-                const combinedStreet = buildCombinedStreetAddress(houseGroup, detailAddress);
-
-                if (!combinedStreet) {
-                    showAlert('Vui lòng nhập địa chỉ chi tiết hoặc số nhà, tổ', 'danger');
+                if (!detailAddress) {
+                    showAlert('Vui lòng nhập địa chỉ chi tiết (Khu phố / Đường)', 'danger');
                     return;
                 }
 
                 if (!city) {
                     showAlert('Vui lòng nhập Tỉnh/Thành phố', 'danger');
-                    return;
-                }
-
-                if (addressLevel === '3_level' && !district) {
-                    showAlert('Vui lòng nhập Quận/Huyện', 'danger');
                     return;
                 }
 
@@ -924,20 +863,21 @@
                 // để tránh lần sau mở lại bị hiện số nhà trong ô "Đường, Khu phố"
 
                 const formData = new FormData();
-                formData.append('AddressLevel', addressLevel);
-                formData.append('Address', combinedStreet);
+                formData.append('AddressLevel', '2_level');
+                formData.append('Address', detailAddress);
+                formData.append('HouseNumberGroup', houseGroup);
                 formData.append('City', city);
-                formData.append('District', district);
+                formData.append('District', '');
                 formData.append('Ward', ward);
                 formData.append('Latitude', latitude);
                 formData.append('Longitude', longitude);
                 formData.append('update_type', 'address');
 
-                submitAddressForm(formData);
+                submitAddressForm(formData, houseGroup, detailAddress);
             });
         }
 
-        function submitAddressForm(formData) {
+        function submitAddressForm(formData, savedHouseGroup, savedDetailAddress) {
             const saveBtn = saveAddressBtn;
             const originalBtnText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...';
@@ -953,6 +893,9 @@
                     saveBtn.disabled = false;
 
                     if (data.success) {
+                        document.getElementById('Address').value = savedDetailAddress;
+                        if (houseGroupInput) houseGroupInput.value = savedHouseGroup;
+
                         Swal.fire({
                             title: 'Thành công',
                             text: 'Địa chỉ đã được cập nhật thành công!',
@@ -963,20 +906,14 @@
                             displayAddressSection.style.display = 'block';
                             editAddressSection.style.display = 'none';
 
-                            const addressLevel = getSelectedAddressLevel();
-                            const houseGroup = houseGroupInput ? houseGroupInput.value.trim() : '';
-                            const detailAddress = document.getElementById('Address').value.trim();
                             const city = document.getElementById('City').value.trim();
-                            const district = addressLevel === '3_level' ? document.getElementById('District').value.trim() : '';
                             const ward = document.getElementById('Ward').value.trim();
 
                             const combinedAddress = buildFullAddressString(
-                                houseGroup,
-                                detailAddress,
+                                savedHouseGroup,
+                                savedDetailAddress,
                                 ward,
-                                district,
-                                city,
-                                addressLevel
+                                city
                             );
                             const cardBody = document.querySelector('#displayAddressSection .card-body');
                             if (cardBody) {

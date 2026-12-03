@@ -87,6 +87,7 @@ class UserController extends BaseController
             'Name',
             'Phone',
             'Address',
+            'HouseNumberGroup',
             'City',
             'District',
             'Ward',
@@ -193,10 +194,10 @@ class UserController extends BaseController
             ], 400);
         }
 
-        $addressFields = ['Address', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
+        $addressFields = ['Address', 'HouseNumberGroup', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
 
         if (array_intersect($addressFields, array_keys($updateData))) {
-            $level = $updateData['AddressLevel'] ?? ($currentUser['AddressLevel'] ?? '3_level');
+            $level = $updateData['AddressLevel'] ?? '2_level';
             $updateData['AddressLevel'] = $level;
 
             $addrVal = $updateData['Address'] ?? ($currentUser['Address'] ?? '');
@@ -236,7 +237,7 @@ class UserController extends BaseController
                 $updateData['District'] = '';
             }
 
-            foreach (['Address', 'City', 'District', 'Ward', 'Latitude', 'Longitude'] as $field) {
+            foreach (['Address', 'HouseNumberGroup', 'City', 'District', 'Ward', 'Latitude', 'Longitude'] as $field) {
                 if (!array_key_exists($field, $updateData)) {
                     $updateData[$field] = $currentUser[$field] ?? null;
                 }
@@ -593,6 +594,7 @@ class UserController extends BaseController
             'Phone',
             'Password',
             'Address',
+            'HouseNumberGroup',
             'City',
             'District',
             'Ward',
@@ -682,7 +684,7 @@ class UserController extends BaseController
             ], 400);
         }
 
-        $addressFields = ['Address', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
+        $addressFields = ['Address', 'HouseNumberGroup', 'City', 'District', 'Ward', 'AddressLevel', 'Latitude', 'Longitude'];
 
         if (array_intersect($addressFields, array_keys($updateData))) {
             foreach ($addressFields as $field) {

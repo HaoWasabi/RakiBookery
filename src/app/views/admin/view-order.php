@@ -117,6 +117,9 @@ $pct = min(($statusStage/3)*100, 100);
                             <?= $adminAddrLevel === '2_level' ? 'Địa chỉ 2 cấp' : 'Địa chỉ 3 cấp' ?>
                         </span>
                     </h6>
+                    <?php if (!empty($order['HouseNumberGroup'])): ?>
+                        <p class="mb-2"><strong>Số nhà, tổ:</strong> <?= htmlspecialchars($order['HouseNumberGroup']) ?></p>
+                    <?php endif; ?>
                     <p class="mb-2"><strong>Địa chỉ:</strong> <?= htmlspecialchars($order['Address'] ?? '') ?></p>
                     <p class="mb-2"><strong>Phường/Xã:</strong> <?= htmlspecialchars($order['Ward'] ?? '') ?></p>
                     <?php if ($adminAddrLevel === '3_level' && !empty($order['District'])): ?>
