@@ -46,8 +46,8 @@ class Address
     public function getUserAddress($userId)
     {
         try {
-            $query = "SELECT a.AddressID, a.Address, a.City, a.District, a.Ward 
-                      FROM user u 
+            $query = "SELECT a.AddressID, a.Address, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude
+                      FROM user u
                       JOIN address a ON u.AddressID = a.AddressID
                       WHERE u.UserID = ?";
             $stmt = $this->conn->prepare($query);
@@ -59,12 +59,13 @@ class Address
         }
     }
 
-    public function create($address, $city, $district, $ward)
+    public function create($address, $city, $district, $ward, $addressLevel = '3_level', $latitude = null, $longitude = null)
     {
         try {
-            $query = "INSERT INTO " . $this->table . " (Address, City, District, Ward) VALUES (?, ?, ?, ?)";
+            $query = "INSERT INTO " . $this->table . " (Address, City, District, Ward, AddressLevel, Latitude, Longitude)
+                      VALUES (?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->conn->prepare($query);
-            $stmt->execute([$address, $city, $district, $ward]);
+            $stmt->execute([$address, $city, $district, $ward, $addressLevel, $latitude, $longitude]);
             return $this->conn->lastInsertId();
         } catch (PDOException $e) {
             error_log("Lỗi khi tạo địa chỉ mới: " . $e->getMessage());
@@ -72,12 +73,14 @@ class Address
         }
     }
 
-    public function update($id, $address, $city, $district, $ward)
+    public function update($id, $address, $city, $district, $ward, $addressLevel = '3_level', $latitude = null, $longitude = null)
     {
         try {
-            $query = "UPDATE " . $this->table . " SET Address = ?, City = ?, District = ?, Ward = ? WHERE id = ?";
+            $query = "UPDATE " . $this->table . "
+                      SET Address = ?, City = ?, District = ?, Ward = ?, AddressLevel = ?, Latitude = ?, Longitude = ?
+                      WHERE AddressID = ?";
             $stmt = $this->conn->prepare($query);
-            return $stmt->execute([$address, $city, $district, $ward, $id]);
+            return $stmt->execute([$address, $city, $district, $ward, $addressLevel, $latitude, $longitude, $id]);
         } catch (PDOException $e) {
             error_log("Lỗi khi cập nhật địa chỉ: " . $e->getMessage());
             return false;
@@ -87,7 +90,7 @@ class Address
     public function delete($id)
     {
         try {
-            $query = "DELETE FROM " . $this->table . " WHERE id = ?";
+            $query = "DELETE FROM " . $this->table . " WHERE AddressID = ?";
             $stmt = $this->conn->prepare($query);
             return $stmt->execute([$id]);
         } catch (PDOException $e) {

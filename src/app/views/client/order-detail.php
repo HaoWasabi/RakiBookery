@@ -6,9 +6,7 @@
         <div class="row">
             <div class="col-lg-12">
                 <div class="order-detail-banner-content text-center">
-                    <h1 class="order-detail-title mb-2 ">Chi tiết đơn hàng
-                        <!-- < ?php echo $order['OrderID']; ?> -->
-                    </h1>
+                    <h1 class="order-detail-title mb-2 ">Chi tiết đơn hàng</h1>
                 </div>
             </div>
         </div>
@@ -41,11 +39,6 @@
                                 $statusText = 'Chờ giao';
                                 $statusStage = 2;
                                 break;
-                            /* case 'shipping':
-                                $statusClass = 'primary';
-                                $statusText = 'Đang giao hàng';
-                                $statusStage = 3;
-                                break; */
                             case 'delivered_success':
                                 $statusClass = 'success';
                                 $statusText = 'Đã giao';
@@ -68,8 +61,6 @@
                                 <i class="fas fa-exclamation-circle me-2"></i>
                                 <div>
                                     Đơn hàng của bạn đã bị hủy.
-                                    <!-- Vui lòng liên hệ với chúng tôi nếu bạn có bất kỳ câu hỏi -->
-                                    <!-- nào. -->
                                 </div>
                             </div>
                         <?php else: ?>
@@ -97,15 +88,7 @@
                                             <p class="timeline-text">Xác nhận</p>
                                         </div>
                                     </div>
-                                    <!-- <div class="col-3">
-                                        <div class="timeline-step < ?php echo $statusStage >= 3 ? 'active' : ''; ?>">
-                                            <div class="timeline-icon">
-                                                <i class="fas fa-shipping-fast"></i>
-                                            </div>
-                                            <p class="timeline-text">Đang giao</p>
-                                        </div>
-                                    </div> -->
-                                    <div class="col-3">
+                                    <div class="col-4">
                                         <div class="timeline-step <?php echo $statusStage >= 4 ? 'active' : ''; ?>">
                                             <div class="timeline-icon">
                                                 <i class="fas fa-box-open"></i>
@@ -121,9 +104,6 @@
                                     <i class="fas fa-circle me-1 small"></i>
                                     <?php echo $statusText; ?>
                                 </span>
-                                <!-- <p class="text-muted mt-2 mb-0 small">Cập nhật lần cuối:
-                                    < ?php echo date('d/m/Y H:i', strtotime($order['updated_at'])); ?>
-                                </p> -->
                             </div>
                         <?php endif; ?>
                     </div>
@@ -138,9 +118,8 @@
                     <div class="card-body p-0">
                         <?php
                         $totalItems = count($order['OrderDetails']);
-                        $initialDisplay = 4; // Số sản phẩm hiển thị ban đầu khi dùng chế độ đóng/mở
+                        $initialDisplay = 4;
                         
-                        // Nếu có 10 sản phẩm trở xuống, hiển thị kiểu đóng/mở (nếu có >= 5 sản phẩm)
                         if ($totalItems <= 10) {
                             $useCollapseMode = $totalItems >= 5;
                             ?>
@@ -199,7 +178,6 @@
                                 <?php endif; ?>
                             </div>
                             <?php
-                            // Nếu có nhiều hơn 10 sản phẩm, hiển thị kiểu cuộn
                         } else {
                             ?>
                             <div class="list-group list-group-flush scrollable-items">
@@ -306,17 +284,47 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <p class="mb-1 text-muted small">Người nhận</p>
-                            <p class="mb-0 fw-medium"><?php echo $order['UserName']; ?></p>
+                            <p class="mb-0 fw-medium"><?php echo htmlspecialchars($order['UserName']); ?></p>
                         </div>
                         <div class="mb-3">
                             <p class="mb-1 text-muted small">Số điện thoại</p>
-                            <p class="mb-0 fw-medium"><?php echo $order['Phone']; ?></p>
+                            <p class="mb-0 fw-medium"><?php echo htmlspecialchars($order['Phone']); ?></p>
                         </div>
                         <div class="mb-0">
                             <p class="mb-1 text-muted small">Địa chỉ giao hàng</p>
+                            <?php
+                            $orderAddrLevel = $order['AddressLevel'] ?? '3_level';
+                            $orderAddrParts = [];
+                            if (!empty($order['Address'])) {
+                                $orderAddrParts[] = $order['Address'];
+                            }
+                            if (!empty($order['Ward'])) {
+                                $orderAddrParts[] = $order['Ward'];
+                            }
+                            if ($orderAddrLevel === '3_level' && !empty($order['District'])) {
+                                $orderAddrParts[] = $order['District'];
+                            }
+                            if (!empty($order['City'])) {
+                                $orderAddrParts[] = $order['City'];
+                            }
+                            ?>
                             <p class="mb-0 fw-medium">
-                                <?php echo $order['Address'] . ', ' . $order['Ward'] . ', ' . $order['District'] . ', ' . $order['City']; ?>
+                                <?= htmlspecialchars(implode(', ', $orderAddrParts)) ?>
                             </p>
+                            <?php if (!empty($order['Latitude']) && !empty($order['Longitude'])): ?>
+                                <?php
+                                $lat = htmlspecialchars((string) $order['Latitude']);
+                                $lng = htmlspecialchars((string) $order['Longitude']);
+                                ?>
+                                <small class="text-muted d-block mt-1">
+                                    <i class="fas fa-map-pin me-1 text-danger"></i>
+                                    Tọa độ: <?= $lat ?>, <?= $lng ?>
+                                    <a href="https://www.openstreetmap.org/?mlat=<?= urlencode($lat) ?>&mlon=<?= urlencode($lng) ?>#map=16/<?= urlencode($lat) ?>/<?= urlencode($lng) ?>"
+                                        target="_blank" rel="noopener noreferrer" class="ms-2">
+                                        Xem bản đồ
+                                    </a>
+                                </small>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -382,7 +390,6 @@
         font-weight: 500;
     }
 
-    /* Scrollable items container */
     .scrollable-items {
         max-height: 350px;
         overflow-y: auto;
@@ -390,7 +397,6 @@
         scrollbar-color: #dc3545 #f1f1f1;
     }
 
-    /* Custom scrollbar styling */
     .scrollable-items::-webkit-scrollbar {
         width: 6px;
     }
@@ -409,7 +415,6 @@
         background: #b30000;
     }
 
-    /* Product item hover effect */
     .product-item {
         position: relative;
         transition: all 0.2s ease;
@@ -419,7 +424,6 @@
         background-color: rgba(0, 0, 0, 0.03);
     }
 
-    /* Item number styling */
     .item-number {
         display: flex;
         align-items: center;
@@ -519,8 +523,6 @@
                 });
         }
 
-
-        // Submit or update book reviews
         document.querySelectorAll('.book-review-form').forEach(form => {
             const stars = form.querySelectorAll('.review-star');
             const ratingInput = form.querySelector('input[name="rating"]');
@@ -581,7 +583,6 @@
             });
         });
 
-        // Xử lý nút Xem thêm/Thu gọn
         const showMoreBtn = document.getElementById('showMoreBtn');
         const showLessBtn = document.getElementById('showLessBtn');
 
@@ -605,7 +606,6 @@
                 document.getElementById('showLessContainer').classList.add('d-none');
                 document.getElementById('showMoreContainer').classList.remove('d-none');
 
-                // Cuộn lên đầu danh sách sản phẩm
                 const listGroup = document.querySelector('.list-group');
                 if (listGroup) {
                     listGroup.scrollIntoView({

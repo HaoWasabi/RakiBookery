@@ -26,13 +26,11 @@ class OrderController extends BaseController
         $this->snsService = new SnsService();
     }
 
-    // Hiển thị danh sách đơn hàng
     public function index()
     {
         $orders = $this->orderModel->getAllOrders();
-        // require_once __DIR__ . '/../views/admin-orders.php';  // ✅ Đúng
     }
-    // Cập nhật thông tin người nhận và địa chỉ giao hàng của một đơn hàng.
+
     public function updateOrderDetails()
     {
         $this->requireAdmin();
@@ -77,7 +75,6 @@ class OrderController extends BaseController
         ]);
     }
 
-    // Cập nhật trạng thái đơn hàng
     public function updateStatus()
     {
         $this->requireAdmin();
@@ -98,7 +95,6 @@ class OrderController extends BaseController
         $result = $this->orderModel->updateOrderStatus($orderId, $status);
 
         if ($result) {
-            // Thông báo SNS khi admin cập nhật trạng thái đơn hàng
             $this->snsService->notifyStatusChanged($orderId, $status);
 
             $this->responseJson([
@@ -113,8 +109,6 @@ class OrderController extends BaseController
         }
     }
 
-
-    // Lọc đơn hàng theo tiêu chí
     public function filterOrders()
     {
         $status = $_GET['status'] ?? null;
@@ -122,47 +116,19 @@ class OrderController extends BaseController
         $endDate = $_GET['endDate'] ?? null;
         $city = $_GET['city'] ?? null;
         $district = $_GET['district'] ?? null;
-        // echo ($startDate . $endDate);
         $orders = $this->orderModel->filterOrders($status, $startDate, $endDate, $city, $district);
-        // require_once __DIR__ . '/../views/admin-orders.php';  // ✅ Sửa đường dẫn
         return $orders;
     }
+
     public function getOrderDetailById()
     {
         $orderId = intval($_GET['orderId']);
         $orderData = $this->orderModel->getOrderById($orderId);
-        // require_once __DIR__ . '/../views/orderdetail.php';
         return $orderData;
     }
-    /*  public function createSession()
-     {
-         session_start();
-         unset($_SESSION['cart']);
-         unset($_SESSION['UserID']);
-         // Tạo session giả nếu chưa tồn tại
-         if (!isset($_SESSION['UserID'])) {
-             $_SESSION['UserID'] = 5; // Giả sử UserID là 1
-         }
 
-         // Tạo giỏ hàng giả nếu chưa có
-         if (!isset($_SESSION['cart'])) {
-             $_SESSION['cart'] = [
-                 [
-                     'product_id' => 3,
-                     'quantity' => 2,
-                     'price' => 150000
-                 ],
-                 [
-                     'product_id' => 4,
-                     'quantity' => 1,
-                     'price' => 200000
-                 ]
-             ];
-         }
-     } */
     public function processCheckout()
     {
-        // Kiểm tra đăng nhập và giỏ hàng
         if (!isset($_SESSION['UserID']) || empty($_SESSION['cart'])) {
             if (empty($_SESSION['cart'])) {
                 $this->responseJson(['success' => false, 'message' => 'Vui lòng thêm sản phẩm vào giỏ hàng']);
@@ -176,19 +142,32 @@ class OrderController extends BaseController
         $addressId = 0;
         $paymentMethodId = $_POST['payment_method_id'];
 
-        // Nếu người dùng nhập địa chỉ mới, lưu vào DB và lấy ID mới
         if (!empty($_POST['new_address'])) {
-            $Address = $_POST['new_address'];
-            $Ward = $_POST['new_ward'];
-            $District = $_POST['new_district'];
-            $City = $_POST['new_city'];
-            // Lưu địa chỉ mới vào database
-            $addressId = $this->addressModel->create($Address, $City, $District, $Ward);
+            $Address = trim($_POST['new_address']);
+            $Ward = trim($_POST['new_ward'] ?? '');
+            $addressLevel = ($_POST['address_level'] ?? '3_level') === '2_level' ? '2_level' : '3_level';
+            $District = $addressLevel === '3_level' ? trim($_POST['new_district'] ?? '') : '';
+            $City = trim($_POST['new_city'] ?? '');
+            $Latitude = (isset($_POST['latitude']) && $_POST['latitude'] !== '' && is_numeric($_POST['latitude']))
+                ? (float) $_POST['latitude']
+                : null;
+            $Longitude = (isset($_POST['longitude']) && $_POST['longitude'] !== '' && is_numeric($_POST['longitude']))
+                ? (float) $_POST['longitude']
+                : null;
+
+            $addressId = $this->addressModel->create(
+                $Address,
+                $City,
+                $District,
+                $Ward,
+                $addressLevel,
+                $Latitude,
+                $Longitude
+            );
         } else {
-            $addressId = $_POST['address_id']; // Dùng địa chỉ hiện có
+            $addressId = $_POST['address_id'];
         }
 
-        // Tính lại tổng tiền từ giá database — không dùng giá lưu trong session
         require_once __DIR__ . '/../models/Book.php';
         $bookModel = new Book();
         $recalculatedCart = [];
@@ -221,12 +200,10 @@ class OrderController extends BaseController
             return;
         }
 
-        // Tính tổng tiền đơn hàng (trước giảm giá)
         $subtotal = array_reduce($recalculatedCart, function ($sum, $item) {
             return $sum + ($item['quantity'] * $item['price']);
         }, 0);
 
-        // Xử lý mã promo
         $promoId = null;
         $promoCode = trim($_POST['promo_code'] ?? '');
         $totalAmount = $subtotal;
@@ -243,7 +220,6 @@ class OrderController extends BaseController
             }
         }
 
-        // Lưu đơn hàng + chi tiết trong một transaction
         $this->orderModel->beginTransaction();
         try {
             $orderId = $this->orderModel->createOrder($userId, $totalAmount, $addressId, $paymentMethodId, $promoId, $subtotal);
@@ -252,7 +228,6 @@ class OrderController extends BaseController
             }
 
             foreach ($recalculatedCart as $item) {
-                // Trừ tồn kho nguyên tử — rollback toàn bộ nếu không đủ hàng
                 if (!$bookModel->decrementStock($item['product_id'], $item['quantity'])) {
                     throw new RuntimeException('Sản phẩm ID ' . $item['product_id'] . ' không đủ tồn kho.');
                 }
@@ -271,13 +246,10 @@ class OrderController extends BaseController
             return;
         }
 
-        // Gửi thông báo SNS cho admin
         $this->snsService->notifyNewOrder($orderId, $totalAmount, 'COD');
 
-        // Xóa giỏ hàng sau khi đặt hàng thành công
         unset($_SESSION['cart']);
 
-        // Trả về thông tin đơn hàng
         $this->responseJson([
             'success' => true,
             'message' => 'Đặt hàng thành công',
@@ -287,23 +259,18 @@ class OrderController extends BaseController
 
     public function getOrdersByCustomerId()
     {
-        // Lấy tham số từ URL
         $userId = isset($_GET['userId']) ? intval($_GET['userId']) : 0;
         if ($userId == 0) {
             die("Thiếu tham số đầu vào.");
         }
 
-        // Lấy danh sách đơn hàng của khách hàng
         $orders = $this->orderModel->getAllOrderOfCustomer($userId);
-        // Gọi view để hiển thị dữ liệu
-        // require_once __DIR__ . '/../views/orderlist.php';
         return $orders;
     }
 
     public function getFilteredOrders()
     {
         $this->requireAdmin();
-        // Get filter parameters from query string
         $status = isset($_GET['status']) ? $_GET['status'] : '';
         $startDate = isset($_GET['start_date']) ? $_GET['start_date'] : '';
         $endDate = isset($_GET['end_date']) ? $_GET['end_date'] : '';
@@ -311,10 +278,7 @@ class OrderController extends BaseController
         $district = isset($_GET['district']) ? $_GET['district'] : '';
         $paymentmethodID = isset($_GET['payment_method']) ? $_GET['payment_method'] : '';
 
-        // Load orders based on filters
         $orders = $this->orderModel->getFilteredOrders('', '', $paymentmethodID, $status, $startDate, $endDate, $city, $district);
-
-        // Get payment methods for the filter dropdown
         $paymentMethods = $this->paymentMethodModel->getAllPaymentMethods();
 
         $this->responseJson([

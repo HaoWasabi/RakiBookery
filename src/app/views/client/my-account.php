@@ -1,3 +1,6 @@
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <div class="container my-5">
     <div class="row">
         <!-- Sidebar -->
@@ -39,14 +42,13 @@
 
                     <!-- Account Form -->
                     <form id="accountForm" method="POST" action="/my-account/update" data-aos="fade-up">
-                        <!-- This form will POST to /update-account endpoint -->
                         <div class="row mb-4">
                             <div class="col-md-6">
                                 <div class="form-floating mb-3">
                                     <input type="text" class="form-control" id="Name" name="Name"
                                         placeholder="Họ và tên" value="<?php if (isset($user) && isset($user['Name']))
                                             echo htmlspecialchars($user['Name']); ?>" disabled>
-                                    <label for="name">Họ và tên <span class="text-danger">*</span></label>
+                                    <label for="Name">Họ và tên <span class="text-danger">*</span></label>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -54,44 +56,47 @@
                                     <input type="email" class="form-control" id="Email" name="Email" placeholder="Email"
                                         disabled value="<?php if (isset($user) && isset($user['Email']))
                                             echo htmlspecialchars($user['Email']) ?>">
-                                        <label for="email">Email <span class="text-danger">*</span></label>
-                                    </div>
+                                    <label for="Email">Email <span class="text-danger">*</span></label>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="row mb-4">
-                                <div class="col-md-6">
-                                    <div class="form-floating mb-3">
-                                        <input type="tel" class="form-control" id="Phone" name="Phone"
-                                            placeholder="Số điện thoại" value="<?php if (isset($user) && isset($user['Phone']))
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="tel" class="form-control" id="Phone" name="Phone"
+                                        placeholder="Số điện thoại" value="<?php if (isset($user) && isset($user['Phone']))
                                             echo htmlspecialchars($user['Phone'] ?? '') ?>" disabled>
-                                        <label for="phone">Số điện thoại <span class="text-danger">*</span></label>
-                                    </div>
+                                    <label for="Phone">Số điện thoại <span class="text-danger">*</span></label>
                                 </div>
-                                <div class="col-md-6 d-flex align-items-center justify-content-end">
-                                    <div class="personal-info-buttons">
-                                        <button type="button" class="btn btn-outline-primary" id="editPersonalInfoBtn">
-                                            <i class="fas fa-user-edit me-2"></i> Cập nhật thông tin cá nhân
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center justify-content-end">
+                                <div class="personal-info-buttons">
+                                    <button type="button" class="btn btn-outline-primary" id="editPersonalInfoBtn">
+                                        <i class="fas fa-user-edit me-2"></i> Cập nhật thông tin cá nhân
+                                    </button>
+                                    <div class="edit-mode-buttons" style="display: none;">
+                                        <button type="button" class="btn btn-outline-secondary me-2"
+                                            id="cancelPersonalInfoBtn">
+                                            <i class="fas fa-times me-2"></i> Hủy
                                         </button>
-                                        <div class="edit-mode-buttons" style="display: none;">
-                                            <button type="button" class="btn btn-outline-secondary me-2"
-                                                id="cancelPersonalInfoBtn">
-                                                <i class="fas fa-times me-2"></i> Hủy
-                                            </button>
-                                            <button type="button" class="btn btn-primary" id="savePersonalInfoBtn">
-                                                <i class="fas fa-save me-2"></i> Lưu
-                                            </button>
-                                        </div>
+                                        <button type="button" class="btn btn-primary" id="savePersonalInfoBtn">
+                                            <i class="fas fa-save me-2"></i> Lưu
+                                        </button>
                                     </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="border-top pt-4 mb-4">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <h5 class="mb-0">Địa chỉ giao hàng mặc định</h5>
-                                    <?php
-                                        $hasAddress = isset($user) && !empty($user['Address']);
-                                        ?>
+                        <div class="border-top pt-4 mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">Địa chỉ giao hàng mặc định</h5>
+                                <?php
+                                $hasAddress = isset($user) && !empty($user['Address']);
+                                $currentLevel = $user['AddressLevel'] ?? '3_level';
+                                $currentLat = $user['Latitude'] ?? '';
+                                $currentLng = $user['Longitude'] ?? '';
+                                ?>
                                 <div class="address-buttons">
                                     <button type="button" class="btn btn-sm btn-outline-primary" id="changeAddressBtn">
                                         <i class="fas fa-edit me-1"></i>Cập nhật địa chỉ
@@ -104,23 +109,27 @@
                                 <div class="card bg-light mb-3">
                                     <div class="card-body">
                                         <?php if ($hasAddress): ?>
-                                            <p class="mb-0">
+                                            <p class="mb-0" id="defaultAddressText">
                                                 <i class="fas fa-map-marker-alt me-2 text-danger"></i>
                                                 <?php
                                                 $addressParts = [];
-                                                if (!empty($user['Address']))
+                                                if (!empty($user['Address'])) {
                                                     $addressParts[] = $user['Address'];
-                                                if (!empty($user['Ward']))
+                                                }
+                                                if (!empty($user['Ward'])) {
                                                     $addressParts[] = $user['Ward'];
-                                                if (!empty($user['District']))
+                                                }
+                                                if (($currentLevel === '3_level') && !empty($user['District'])) {
                                                     $addressParts[] = $user['District'];
-                                                if (!empty($user['City']))
+                                                }
+                                                if (!empty($user['City'])) {
                                                     $addressParts[] = $user['City'];
-                                                echo implode(', ', $addressParts);
+                                                }
+                                                echo htmlspecialchars(implode(', ', $addressParts));
                                                 ?>
                                             </p>
                                         <?php else: ?>
-                                            <p class="text-muted mb-0">
+                                            <p class="text-muted mb-0" id="defaultAddressText">
                                                 <i class="fas fa-exclamation-circle me-2"></i>
                                                 Bạn chưa có địa chỉ giao hàng mặc định. Vui lòng cập nhật địa chỉ.
                                             </p>
@@ -133,6 +142,71 @@
                             <div id="editAddressSection" style="display: none;">
                                 <div class="card border mb-3">
                                     <div class="card-body">
+                                        <!-- 2 Radio chọn nhập địa chỉ 2 cấp hoặc 3 cấp -->
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold d-block mb-2">Hình thức phân cấp địa chỉ:</label>
+                                            <div class="d-flex flex-wrap gap-4">
+                                                <div class="form-check">
+                                                    <input class="form-check-input address-level-radio" type="radio"
+                                                        name="AddressLevel" id="addressLevel3" value="3_level"
+                                                        <?php echo $currentLevel === '3_level' ? 'checked' : ''; ?>>
+                                                    <label class="form-check-label" for="addressLevel3">
+                                                        Địa chỉ 3 cấp (Tỉnh/Thành - Quận/Huyện - Phường/Xã)
+                                                    </label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input address-level-radio" type="radio"
+                                                        name="AddressLevel" id="addressLevel2" value="2_level"
+                                                        <?php echo $currentLevel === '2_level' ? 'checked' : ''; ?>>
+                                                    <label class="form-check-label" for="addressLevel2">
+                                                        Địa chỉ 2 cấp (Tỉnh/Thành - Phường/Xã)
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Chọn địa chỉ bằng bản đồ -->
+                                        <div class="mb-3 p-3 bg-light rounded border">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                                <span class="fw-semibold">
+                                                    <i class="fas fa-map-marked-alt me-1 text-danger"></i> Chọn địa chỉ bằng bản đồ
+                                                </span>
+                                                <div class="d-flex gap-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="toggleMapPickerBtn">
+                                                        <i class="fas fa-map me-1"></i> Mở / Ẩn bản đồ
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" id="locateMeBtn">
+                                                        <i class="fas fa-crosshairs me-1"></i> Vị trí hiện tại
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div id="mapPickerWrapper" style="display: none;">
+                                                <div class="input-group input-group-sm mb-2">
+                                                    <input type="text" class="form-control" id="mapSearchInput"
+                                                        placeholder="Tìm đường, phường/xã, thành phố trên bản đồ...">
+                                                    <button type="button" class="btn btn-outline-primary" id="mapSearchBtn">
+                                                        <i class="fas fa-search me-1"></i> Tìm
+                                                    </button>
+                                                </div>
+                                                <div id="addressMapCanvas" style="height: 280px; width: 100%; border-radius: 6px; z-index: 1;"></div>
+                                                <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
+                                                    <span id="mapCoordsPreview">
+                                                        <?php if ($currentLat !== '' && $currentLng !== ''): ?>
+                                                            Tọa độ: <?php echo htmlspecialchars($currentLat . ', ' . $currentLng); ?>
+                                                        <?php else: ?>
+                                                            Nhấp vào bản đồ hoặc kéo ghim để chọn vị trí
+                                                        <?php endif; ?>
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <input type="hidden" id="Latitude" name="Latitude"
+                                                value="<?php echo htmlspecialchars((string) $currentLat); ?>">
+                                            <input type="hidden" id="Longitude" name="Longitude"
+                                                value="<?php echo htmlspecialchars((string) $currentLng); ?>">
+                                        </div>
+
                                         <div class="row mb-3">
                                             <div class="col-12">
                                                 <div class="form-floating">
@@ -144,8 +218,9 @@
                                                 </div>
                                             </div>
                                         </div>
+
                                         <div class="row mb-3">
-                                            <div class="col-md-4 mb-3 mb-md-0">
+                                            <div class="col-md-4 mb-3 mb-md-0" id="cityCol">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="City" name="City"
                                                         placeholder="Tỉnh/Thành phố"
@@ -154,16 +229,18 @@
                                                             class="text-danger">*</span></label>
                                                 </div>
                                             </div>
-                                            <div class="col-md-4 mb-3 mb-md-0">
+
+                                            <div class="col-md-4 mb-3 mb-md-0" id="districtCol">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="District"
                                                         name="District" placeholder="Quận/Huyện"
                                                         value="<?php echo isset($user['District']) ? htmlspecialchars($user['District']) : ''; ?>">
                                                     <label for="District">Quận/Huyện <span
-                                                            class="text-danger">*</span></label>
+                                                            class="text-danger" id="districtRequiredMark">*</span></label>
                                                 </div>
                                             </div>
-                                            <div class="col-md-4">
+
+                                            <div class="col-md-4" id="wardCol">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="Ward" name="Ward"
                                                         placeholder="Phường/Xã"
@@ -173,6 +250,7 @@
                                                 </div>
                                             </div>
                                         </div>
+
                                         <div class="d-flex justify-content-end gap-2">
                                             <button type="button" class="btn btn-outline-secondary"
                                                 id="cancelAddressBtn">
@@ -196,8 +274,6 @@
 <!-- Script để xử lý form và hiệu ứng -->
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Form validation và xử lý
-        const accountForm = document.getElementById('accountForm');
         const alertBox = document.getElementById('accountUpdateAlert');
         const alertMessage = document.getElementById('alertMessage');
 
@@ -211,39 +287,191 @@
         const changeAddressBtn = document.getElementById('changeAddressBtn');
         const cancelAddressBtn = document.getElementById('cancelAddressBtn');
         const saveAddressBtn = document.getElementById('saveAddressBtn');
-        const addressEditButtons = document.querySelector('.address-buttons .edit-mode-buttons');
 
         const displayAddressSection = document.getElementById('displayAddressSection');
         const editAddressSection = document.getElementById('editAddressSection');
 
+        // Address level & map elements
+        const levelRadios = document.querySelectorAll('.address-level-radio');
+        const districtCol = document.getElementById('districtCol');
+        const cityCol = document.getElementById('cityCol');
+        const wardCol = document.getElementById('wardCol');
+        const districtInput = document.getElementById('District');
+        const latInput = document.getElementById('Latitude');
+        const lngInput = document.getElementById('Longitude');
+        const toggleMapPickerBtn = document.getElementById('toggleMapPickerBtn');
+        const locateMeBtn = document.getElementById('locateMeBtn');
+        const mapPickerWrapper = document.getElementById('mapPickerWrapper');
+        const mapSearchInput = document.getElementById('mapSearchInput');
+        const mapSearchBtn = document.getElementById('mapSearchBtn');
+        const mapCoordsPreview = document.getElementById('mapCoordsPreview');
+
+        let mapInstance = null;
+        let mapMarker = null;
+
         // Personal info fields
         const nameField = document.getElementById('Name');
-        const emailField = document.getElementById('Email');
         const phoneField = document.getElementById('Phone');
+
+        function getSelectedAddressLevel() {
+            const checked = document.querySelector('.address-level-radio:checked');
+            return checked ? checked.value : '3_level';
+        }
+
+        function syncAddressLevelUI() {
+            const level = getSelectedAddressLevel();
+            if (level === '2_level') {
+                districtCol.style.display = 'none';
+                districtInput.value = '';
+                cityCol.className = 'col-md-6 mb-3 mb-md-0';
+                wardCol.className = 'col-md-6';
+            } else {
+                districtCol.style.display = 'block';
+                cityCol.className = 'col-md-4 mb-3 mb-md-0';
+                districtCol.className = 'col-md-4 mb-3 mb-md-0';
+                wardCol.className = 'col-md-4';
+            }
+        }
+
+        levelRadios.forEach(radio => {
+            radio.addEventListener('change', syncAddressLevelUI);
+        });
+
+        function updateMarkerAndFields(lat, lng, shouldReverseGeocode = true) {
+            const fixedLat = Number(lat).toFixed(7);
+            const fixedLng = Number(lng).toFixed(7);
+            latInput.value = fixedLat;
+            lngInput.value = fixedLng;
+            mapCoordsPreview.textContent = `Tọa độ: ${fixedLat}, ${fixedLng}`;
+
+            if (mapInstance) {
+                if (!mapMarker) {
+                    mapMarker = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+                    mapMarker.on('dragend', function () {
+                        const pos = mapMarker.getLatLng();
+                        updateMarkerAndFields(pos.lat, pos.lng, true);
+                    });
+                } else {
+                    mapMarker.setLatLng([lat, lng]);
+                }
+                mapInstance.setView([lat, lng], 16);
+            }
+
+            if (shouldReverseGeocode) {
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(fixedLat)}&lon=${encodeURIComponent(fixedLng)}&accept-language=vi`)
+                    .then(res => res.json())
+                    .then(place => {
+                        if (!place || !place.address) return;
+                        const addr = place.address;
+                        const detailParts = [addr.house_number, addr.road].filter(Boolean);
+                        if (detailParts.length > 0) {
+                            document.getElementById('Address').value = detailParts.join(' ');
+                        } else if (place.display_name) {
+                            document.getElementById('Address').value = place.display_name.split(',')[0].trim();
+                        }
+
+                        const city = addr.city || addr.state || addr.province || '';
+                        const district = addr.county || addr.suburb || addr.district || '';
+                        const ward = addr.quarter || addr.neighbourhood || addr.village || addr.ward || addr.suburb || '';
+
+                        if (city) document.getElementById('City').value = city;
+                        if (ward) document.getElementById('Ward').value = ward;
+
+                        if (getSelectedAddressLevel() === '3_level') {
+                            document.getElementById('District').value = district;
+                        }
+                    })
+                    .catch(err => console.error('Reverse geocode error:', err));
+            }
+        }
+
+        function initAddressMap() {
+            if (mapInstance || typeof L === 'undefined') return;
+            const defaultLat = parseFloat(latInput.value) || 10.9447;
+            const defaultLng = parseFloat(lngInput.value) || 106.8243;
+
+            mapInstance = L.map('addressMapCanvas').setView([defaultLat, defaultLng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(mapInstance);
+
+            if (latInput.value && lngInput.value) {
+                mapMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(mapInstance);
+                mapMarker.on('dragend', function () {
+                    const pos = mapMarker.getLatLng();
+                    updateMarkerAndFields(pos.lat, pos.lng, true);
+                });
+            }
+
+            mapInstance.on('click', function (e) {
+                updateMarkerAndFields(e.latlng.lat, e.latlng.lng, true);
+            });
+        }
+
+        if (toggleMapPickerBtn) {
+            toggleMapPickerBtn.addEventListener('click', function () {
+                const isHidden = mapPickerWrapper.style.display === 'none';
+                mapPickerWrapper.style.display = isHidden ? 'block' : 'none';
+                if (isHidden) {
+                    initAddressMap();
+                    setTimeout(() => {
+                        if (mapInstance) mapInstance.invalidateSize();
+                    }, 150);
+                }
+            });
+        }
+
+        if (locateMeBtn) {
+            locateMeBtn.addEventListener('click', function () {
+                if (!navigator.geolocation) {
+                    showAlert('Trình duyệt không hỗ trợ định vị GPS', 'warning');
+                    return;
+                }
+                mapPickerWrapper.style.display = 'block';
+                initAddressMap();
+                setTimeout(() => {
+                    if (mapInstance) mapInstance.invalidateSize();
+                }, 150);
+
+                navigator.geolocation.getCurrentPosition(
+                    pos => updateMarkerAndFields(pos.coords.latitude, pos.coords.longitude, true),
+                    () => showAlert('Không thể lấy vị trí hiện tại. Vui lòng chọn trực tiếp trên bản đồ.', 'warning')
+                );
+            });
+        }
+
+        if (mapSearchBtn) {
+            mapSearchBtn.addEventListener('click', function () {
+                const q = mapSearchInput.value.trim();
+                if (!q) return;
+                fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=vn&accept-language=vi&q=${encodeURIComponent(q)}`)
+                    .then(res => res.json())
+                    .then(results => {
+                        if (Array.isArray(results) && results.length > 0) {
+                            updateMarkerAndFields(parseFloat(results[0].lat), parseFloat(results[0].lon), true);
+                        } else {
+                            showAlert('Không tìm thấy vị trí phù hợp trên bản đồ', 'warning');
+                        }
+                    })
+                    .catch(() => showAlert('Lỗi tìm kiếm địa chỉ trên bản đồ', 'danger'));
+            });
+        }
 
         // Personal info button handlers
         if (editPersonalInfoBtn) {
             editPersonalInfoBtn.addEventListener('click', function () {
-                // Hide edit button, show cancel and save buttons
                 editPersonalInfoBtn.style.display = 'none';
                 personalInfoEditButtons.style.display = 'flex';
-
-                // Enable fields
                 nameField.disabled = false;
                 phoneField.disabled = false;
-
-                // Focus on the first field
                 nameField.focus();
             });
         }
 
         if (cancelPersonalInfoBtn) {
             cancelPersonalInfoBtn.addEventListener('click', function () {
-                // Show edit button, hide cancel and save buttons
                 editPersonalInfoBtn.style.display = 'block';
                 personalInfoEditButtons.style.display = 'none';
-
-                // Disable fields and reset values
                 nameField.disabled = true;
                 phoneField.disabled = true;
                 nameField.value = '<?php echo htmlspecialchars($user['Name'] ?? ''); ?>';
@@ -253,7 +481,6 @@
 
         if (savePersonalInfoBtn) {
             savePersonalInfoBtn.addEventListener('click', function () {
-                // Validate and save personal info
                 const name = nameField.value.trim();
                 const phone = phoneField.value.trim();
 
@@ -272,12 +499,10 @@
                     return;
                 }
 
-                // Create form data
                 const formData = new FormData();
                 formData.append('Name', name);
                 formData.append('Phone', phone);
 
-                // Submit the form
                 submitPersonalInfoForm(formData, 'personal');
             });
         }
@@ -287,6 +512,7 @@
             changeAddressBtn.addEventListener('click', function () {
                 displayAddressSection.style.display = 'none';
                 editAddressSection.style.display = 'block';
+                syncAddressLevelUI();
             });
         }
 
@@ -295,23 +521,30 @@
                 displayAddressSection.style.display = 'block';
                 editAddressSection.style.display = 'none';
 
-                // Reset address fields
                 document.getElementById('Address').value = '<?php echo htmlspecialchars($user['Address'] ?? ''); ?>';
                 document.getElementById('City').value = '<?php echo htmlspecialchars($user['City'] ?? ''); ?>';
                 document.getElementById('District').value = '<?php echo htmlspecialchars($user['District'] ?? ''); ?>';
                 document.getElementById('Ward').value = '<?php echo htmlspecialchars($user['Ward'] ?? ''); ?>';
+                latInput.value = '<?php echo htmlspecialchars((string) $currentLat); ?>';
+                lngInput.value = '<?php echo htmlspecialchars((string) $currentLng); ?>';
+
+                const initLevel = '<?php echo htmlspecialchars($currentLevel); ?>';
+                const targetRadio = document.querySelector(`.address-level-radio[value="${initLevel}"]`);
+                if (targetRadio) targetRadio.checked = true;
+                syncAddressLevelUI();
             });
         }
 
         if (saveAddressBtn) {
             saveAddressBtn.addEventListener('click', function () {
-                // Validate and save address
+                const addressLevel = getSelectedAddressLevel();
                 const address = document.getElementById('Address').value.trim();
                 const city = document.getElementById('City').value.trim();
-                const district = document.getElementById('District').value.trim();
+                const district = addressLevel === '3_level' ? document.getElementById('District').value.trim() : '';
                 const ward = document.getElementById('Ward').value.trim();
+                const latitude = latInput.value.trim();
+                const longitude = lngInput.value.trim();
 
-                // Validate all address fields
                 if (!address) {
                     showAlert('Vui lòng nhập địa chỉ chi tiết', 'danger');
                     return;
@@ -322,7 +555,7 @@
                     return;
                 }
 
-                if (!district) {
+                if (addressLevel === '3_level' && !district) {
                     showAlert('Vui lòng nhập Quận/Huyện', 'danger');
                     return;
                 }
@@ -332,22 +565,21 @@
                     return;
                 }
 
-                // Create form data only with address fields
                 const formData = new FormData();
+                formData.append('AddressLevel', addressLevel);
                 formData.append('Address', address);
                 formData.append('City', city);
                 formData.append('District', district);
                 formData.append('Ward', ward);
+                formData.append('Latitude', latitude);
+                formData.append('Longitude', longitude);
                 formData.append('update_type', 'address');
 
-                // Submit the form
                 submitAddressForm(formData);
             });
         }
 
-        // Function to submit address form data
         function submitAddressForm(formData) {
-            // Show loading state
             const saveBtn = saveAddressBtn;
             const originalBtnText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...';
@@ -359,12 +591,10 @@
             })
                 .then(response => response.json())
                 .then(data => {
-                    // Restore button state
                     saveBtn.innerHTML = originalBtnText;
                     saveBtn.disabled = false;
 
                     if (data.success) {
-                        // Replace showAlert with SweetAlert2
                         Swal.fire({
                             title: 'Thành công',
                             text: 'Địa chỉ đã được cập nhật thành công!',
@@ -372,36 +602,25 @@
                             confirmButtonColor: '#e74c3c',
                             confirmButtonText: 'OK'
                         }).then(() => {
-                            // Switch back to view mode for address
                             displayAddressSection.style.display = 'block';
                             editAddressSection.style.display = 'none';
 
-                            // Get the new address values
+                            const addressLevel = getSelectedAddressLevel();
                             const address = document.getElementById('Address').value.trim();
                             const city = document.getElementById('City').value.trim();
-                            const district = document.getElementById('District').value.trim();
+                            const district = addressLevel === '3_level' ? document.getElementById('District').value.trim() : '';
                             const ward = document.getElementById('Ward').value.trim();
 
-                            // Update the displayed address
                             const fullAddress = [];
                             if (address) fullAddress.push(address);
                             if (ward) fullAddress.push(ward);
-                            if (district) fullAddress.push(district);
+                            if (addressLevel === '3_level' && district) fullAddress.push(district);
                             if (city) fullAddress.push(city);
 
                             const combinedAddress = fullAddress.join(', ');
-
-                            // Update the display or create it if not exists
-                            let addressDisplay = document.querySelector('#displayAddressSection .card-body p');
-
-                            if (addressDisplay) {
-                                addressDisplay.innerHTML = `<i class="fas fa-map-marker-alt me-2 text-danger"></i> ${combinedAddress}`;
-                            } else {
-                                // Create new content if it was an empty address before
-                                const cardBody = document.querySelector('#displayAddressSection .card-body');
-                                if (cardBody) {
-                                    cardBody.innerHTML = `<p class="mb-0"><i class="fas fa-map-marker-alt me-2 text-danger"></i> ${combinedAddress}</p>`;
-                                }
+                            const cardBody = document.querySelector('#displayAddressSection .card-body');
+                            if (cardBody) {
+                                cardBody.innerHTML = `<p class="mb-0" id="defaultAddressText"><i class="fas fa-map-marker-alt me-2 text-danger"></i> ${combinedAddress}</p>`;
                             }
                         });
                     } else {
@@ -415,7 +634,6 @@
                     }
                 })
                 .catch(error => {
-                    // Restore button state
                     saveBtn.innerHTML = originalBtnText;
                     saveBtn.disabled = false;
                     Swal.fire({
@@ -429,36 +647,29 @@
                 });
         }
 
-        // Function to submit personal info form data
         function submitPersonalInfoForm(formData, type) {
-            // Only handle personal info in this function now
             if (type !== 'personal') {
                 console.error('Invalid form type');
                 return;
             }
 
-            // Show loading state
             const saveBtn = savePersonalInfoBtn;
             const originalBtnText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...';
             saveBtn.disabled = true;
 
-            // Add a flag to indicate this is a personal info update
             formData.append('update_type', 'personal');
 
-            // Submit the form to the endpoint
             fetch('/my-account/update', {
                 method: 'POST',
                 body: formData
             })
                 .then(response => response.json())
                 .then(data => {
-                    // Restore button state
                     saveBtn.innerHTML = originalBtnText;
                     saveBtn.disabled = false;
 
                     if (data.success) {
-                        // Replace showAlert with SweetAlert2
                         Swal.fire({
                             title: 'Thành công',
                             text: 'Thông tin cá nhân đã được cập nhật thành công!',
@@ -466,7 +677,6 @@
                             confirmButtonColor: '#e74c3c',
                             confirmButtonText: 'OK'
                         }).then(() => {
-                            // Switch back to view mode for personal info
                             editPersonalInfoBtn.style.display = 'block';
                             personalInfoEditButtons.style.display = 'none';
                             nameField.disabled = true;
@@ -484,7 +694,6 @@
                     }
                 })
                 .catch(error => {
-                    // Restore button state
                     saveBtn.innerHTML = originalBtnText;
                     saveBtn.disabled = false;
                     Swal.fire({
@@ -498,7 +707,6 @@
                 });
         }
 
-        // Function to show alert messages
         function showAlert(message, type = 'success') {
             alertBox.classList.remove('d-none', 'alert-success', 'alert-danger', 'alert-warning');
             alertBox.classList.add(`alert-${type}`);
@@ -509,13 +717,11 @@
             });
         }
 
-        // Handle sidebar logout confirmation
         const sidebarLogout = document.getElementById('sidebar-logout');
         if (sidebarLogout) {
             sidebarLogout.addEventListener('click', function (e) {
                 e.preventDefault();
 
-                // Use SweetAlert2 for confirmation (already included in head.php)
                 Swal.fire({
                     title: 'Đăng xuất',
                     text: 'Bạn có chắc chắn muốn đăng xuất?',
@@ -535,7 +741,6 @@
     });
 </script>
 
-<!-- CSS để tùy chỉnh giao diện (có thể chuyển sang file riêng) -->
 <style>
     .account-sidebar .list-group-item {
         border-radius: 0;

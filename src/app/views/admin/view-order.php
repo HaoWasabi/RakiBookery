@@ -110,13 +110,33 @@ $pct = min(($statusStage/3)*100, 100);
                     </a>
                 </div>
                 <div class="border rounded p-3">
+                    <?php $adminAddrLevel = $order['AddressLevel'] ?? '3_level'; ?>
                     <h6 class="fw-semibold mb-3 pb-2 border-bottom">
                         <i class="fas fa-map-marker-alt me-2 text-secondary"></i>Địa chỉ giao hàng
+                        <span class="badge bg-light text-dark border ms-2">
+                            <?= $adminAddrLevel === '2_level' ? 'Địa chỉ 2 cấp' : 'Địa chỉ 3 cấp' ?>
+                        </span>
                     </h6>
-                    <p class="mb-2"><strong>Địa chỉ:</strong> <?= htmlspecialchars($order['Address']) ?></p>
-                    <p class="mb-2"><strong>Phường/Xã:</strong> <?= htmlspecialchars($order['Ward']) ?></p>
-                    <p class="mb-2"><strong>Quận/Huyện:</strong> <?= htmlspecialchars($order['District']) ?></p>
-                    <p class="mb-0"><strong>Tỉnh/Thành phố:</strong> <?= htmlspecialchars($order['City']) ?></p>
+                    <p class="mb-2"><strong>Địa chỉ:</strong> <?= htmlspecialchars($order['Address'] ?? '') ?></p>
+                    <p class="mb-2"><strong>Phường/Xã:</strong> <?= htmlspecialchars($order['Ward'] ?? '') ?></p>
+                    <?php if ($adminAddrLevel === '3_level' && !empty($order['District'])): ?>
+                        <p class="mb-2"><strong>Quận/Huyện:</strong> <?= htmlspecialchars($order['District']) ?></p>
+                    <?php endif; ?>
+                    <p class="mb-0"><strong>Tỉnh/Thành phố:</strong> <?= htmlspecialchars($order['City'] ?? '') ?></p>
+
+                    <?php if (!empty($order['Latitude']) && !empty($order['Longitude'])): ?>
+                        <?php
+                        $lat = htmlspecialchars((string) $order['Latitude']);
+                        $lng = htmlspecialchars((string) $order['Longitude']);
+                        ?>
+                        <div class="mt-2 pt-2 border-top small text-muted">
+                            <strong>Tọa độ bản đồ:</strong> <?= $lat ?>, <?= $lng ?>
+                            <a href="https://www.openstreetmap.org/?mlat=<?= urlencode($lat) ?>&mlon=<?= urlencode($lng) ?>#map=16/<?= urlencode($lat) ?>/<?= urlencode($lng) ?>"
+                                target="_blank" rel="noopener noreferrer" class="ms-2">
+                                Mở bản đồ
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

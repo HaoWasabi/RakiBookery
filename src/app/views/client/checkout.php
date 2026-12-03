@@ -1,3 +1,6 @@
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <div class="container my-5">
     <h2 class="section-title mb-4">Thanh toán</h2>
 
@@ -53,7 +56,11 @@
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h5 class="mb-0">Địa chỉ giao hàng</h5>
                                 <?php
-                                $hasAddress = !empty($user['Address']) && !empty($user['City']) && !empty($user['District']) && !empty($user['Ward']);
+                                $addrLevel = $user['AddressLevel'] ?? '3_level';
+                                $hasAddress = !empty($user['Address'])
+                                    && !empty($user['City'])
+                                    && !empty($user['Ward'])
+                                    && ($addrLevel === '2_level' || !empty($user['District']));
                                 if ($hasAddress): ?>
                                     <button type="button" class="btn btn-sm btn-outline-danger" id="newAddressBtn">
                                         <i class="fas fa-edit me-1"></i>Nhập địa chỉ mới
@@ -72,7 +79,7 @@
                                                 $fullAddress[] = $user['Address'];
                                             if (!empty($user['Ward']))
                                                 $fullAddress[] = $user['Ward'];
-                                            if (!empty($user['District']))
+                                            if ($addrLevel === '3_level' && !empty($user['District']))
                                                 $fullAddress[] = $user['District'];
                                             if (!empty($user['City']))
                                                 $fullAddress[] = $user['City'];
@@ -91,6 +98,61 @@
 
                             <!-- New Address Form -->
                             <div id="newAddressSection" <?= $hasAddress ? 'style="display:none;"' : '' ?>>
+                                <!-- 2 Radio chọn nhập địa chỉ 3 cấp hoặc 2 cấp -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold d-block mb-2">Hình thức phân cấp địa chỉ:</label>
+                                    <div class="d-flex flex-wrap gap-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input checkout-level-radio" type="radio"
+                                                name="checkout_address_level" id="checkoutLevel3" value="3_level" checked>
+                                            <label class="form-check-label" for="checkoutLevel3">
+                                                Địa chỉ 3 cấp (Tỉnh/Thành - Quận/Huyện - Phường/Xã)
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input checkout-level-radio" type="radio"
+                                                name="checkout_address_level" id="checkoutLevel2" value="2_level">
+                                            <label class="form-check-label" for="checkoutLevel2">
+                                                Địa chỉ 2 cấp (Tỉnh/Thành - Phường/Xã)
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Chọn địa chỉ bằng bản đồ -->
+                                <div class="mb-3 p-3 bg-light rounded border">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <span class="fw-semibold">
+                                            <i class="fas fa-map-marked-alt me-1 text-danger"></i> Chọn địa chỉ bằng bản đồ
+                                        </span>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" id="checkoutToggleMapBtn">
+                                                <i class="fas fa-map me-1"></i> Mở / Ẩn bản đồ
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" id="checkoutLocateMeBtn">
+                                                <i class="fas fa-crosshairs me-1"></i> Vị trí hiện tại
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div id="checkoutMapWrapper" style="display: none;">
+                                        <div class="input-group input-group-sm mb-2">
+                                            <input type="text" class="form-control" id="checkoutMapSearchInput"
+                                                placeholder="Tìm đường, phường/xã, thành phố trên bản đồ...">
+                                            <button type="button" class="btn btn-outline-primary" id="checkoutMapSearchBtn">
+                                                <i class="fas fa-search me-1"></i> Tìm
+                                            </button>
+                                        </div>
+                                        <div id="checkoutMapCanvas" style="height: 260px; width: 100%; border-radius: 6px; z-index: 1;"></div>
+                                        <div class="mt-2 small text-muted">
+                                            <span id="checkoutMapCoordsPreview">Nhấp vào bản đồ hoặc kéo ghim để chọn vị trí</span>
+                                        </div>
+                                    </div>
+
+                                    <input type="hidden" id="checkout_latitude" name="latitude" value="">
+                                    <input type="hidden" id="checkout_longitude" name="longitude" value="">
+                                </div>
+
                                 <div class="row mb-3">
                                     <div class="col-md-12">
                                         <div class="form-floating mb-3">
@@ -103,7 +165,7 @@
                                 </div>
 
                                 <div class="row mb-4">
-                                    <div class="col-md-4">
+                                    <div class="col-md-4" id="checkoutCityCol">
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="new_city" name="new_city"
                                                 placeholder="Tỉnh/Thành phố" value="" required>
@@ -111,7 +173,7 @@
                                                     class="text-danger">*</span></label>
                                         </div>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-md-4" id="checkoutDistrictCol">
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="new_district"
                                                 name="new_district" placeholder="Quận/Huyện" value="" required>
@@ -119,7 +181,7 @@
                                                     class="text-danger">*</span></label>
                                         </div>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-md-4" id="checkoutWardCol">
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="new_ward" name="new_ward"
                                                 placeholder="Phường/Xã" value="" required>
@@ -152,10 +214,6 @@
                             $isPaypal = stripos($method['Name'], 'paypal') !== false;
                             $isCod    = stripos($method['Name'], 'tiền mặt') !== false || stripos($method['Name'], 'cod') !== false;
                         ?>
-                            <!-- *** SỬA 1/3: Hiện cả PayPal lẫn COD, ẩn các phương thức còn lại.
-                                 GitHub gốc: ẩn tất cả trừ PayPal bằng style="display:none;", PayPal checked mặc định, data-type chỉ có 'paypal'/'standard'.
-                                 Sau khi sửa: chỉ render PayPal và COD (continue bỏ qua phương thức khác),
-                                 COD checked mặc định, data-type='cod' để togglePaymentButtons() nhận dạng đúng. -->
                             <?php if (!$isPaypal && !$isCod) continue; ?>
                             <div class="form-check payment-method-item mb-3<?= $isCod ? ' payment-method-selected' : '' ?>">
                                 <input class="form-check-input" type="radio" name="paymentMethod"
@@ -232,10 +290,6 @@
                         <span>Tạm tính:</span>
                         <span id="orderSubtotal" class="fw-bold">0 ₫</span>
                     </div>
-                    <!-- <div class="d-flex justify-content-between mb-3">
-                        <span>Phí vận chuyển:</span>
-                        <span id="orderShipping">30.000 ₫</span>
-                    </div> -->
                     <hr>
                     <div class="d-flex justify-content-between mb-3">
                         <span>Tạm tính:</span>
@@ -264,18 +318,10 @@
                         <span id="orderTotal" class="h5 text-danger">0 ₫</span>
                     </div>
                     <div class="d-grid gap-2">
-                        <!-- *** SỬA 2/3: Thêm nút COD và điều chỉnh PayPal container.
-                             GitHub gốc: chỉ có <div id="paypal-button-container"> hiện mặc định, không có nút COD.
-                             Sau khi sửa: thêm nút #placeOrderButton cho COD (hiện mặc định vì COD là checked mặc định),
-                             PayPal container có class d-none (ẩn mặc định).
-                             togglePaymentButtons() trong JS sẽ ẩn/hiện đúng theo lựa chọn radio. -->
-
-                        <!-- Nút đặt hàng COD — hiện mặc định vì COD là phương thức mặc định -->
                         <button id="placeOrderButton" class="btn btn-danger btn-lg">
                             <i class="fas fa-shopping-bag me-2"></i>Đặt hàng
                         </button>
 
-                        <!-- PayPal Smart Buttons — ẩn mặc định, hiện khi chọn PayPal -->
                         <div id="paypal-button-container" class="d-none"></div>
 
                         <a href="/cart" class="btn btn-outline-secondary">
@@ -290,7 +336,6 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Get cart items container elements
         const checkoutTableBody = document.getElementById('checkoutTableBody');
         const orderSummaryCount = document.getElementById('orderSummaryCount');
         const orderSubtotal = document.getElementById('orderSubtotal');
@@ -298,15 +343,176 @@
         const checkoutForm = document.getElementById('checkoutForm');
         const errorAlert = document.getElementById('checkoutErrorAlert');
         const errorAlertMessage = document.getElementById('errorAlertMessage');
-
-        // *** SỬA 3/3: Thêm biến placeOrderButton cho nút COD.
-        //     GitHub gốc: không có biến này, không có logic COD.
-        //     Sau khi sửa: khai báo biến, thêm updatePlaceOrderButton(),
-        //     click handler gọi /process_checkout, và togglePaymentButtons()
-        //     để ẩn/hiện nút COD vs PayPal theo radio được chọn.
         const placeOrderButton = document.getElementById('placeOrderButton');
 
-        // Function to sync localStorage cart to session — trả về Promise
+        const checkoutLevelRadios = document.querySelectorAll('.checkout-level-radio');
+        const checkoutCityCol = document.getElementById('checkoutCityCol');
+        const checkoutDistrictCol = document.getElementById('checkoutDistrictCol');
+        const checkoutWardCol = document.getElementById('checkoutWardCol');
+        const newDistrictInput = document.getElementById('new_district');
+        const checkoutLatInput = document.getElementById('checkout_latitude');
+        const checkoutLngInput = document.getElementById('checkout_longitude');
+        const checkoutToggleMapBtn = document.getElementById('checkoutToggleMapBtn');
+        const checkoutLocateMeBtn = document.getElementById('checkoutLocateMeBtn');
+        const checkoutMapWrapper = document.getElementById('checkoutMapWrapper');
+        const checkoutMapSearchInput = document.getElementById('checkoutMapSearchInput');
+        const checkoutMapSearchBtn = document.getElementById('checkoutMapSearchBtn');
+        const checkoutMapCoordsPreview = document.getElementById('checkoutMapCoordsPreview');
+
+        const newAddressBtn = document.getElementById('newAddressBtn');
+        const cancelNewAddressBtn = document.getElementById('cancelNewAddressBtn');
+        const displayAddressSection = document.getElementById('displayAddressSection');
+        const newAddressSection = document.getElementById('newAddressSection');
+
+        let checkoutMapInstance = null;
+        let checkoutMapMarker = null;
+
+        function getCheckoutAddressLevel() {
+            const checked = document.querySelector('.checkout-level-radio:checked');
+            return checked ? checked.value : '3_level';
+        }
+
+        function syncCheckoutAddressLevelUI() {
+            const level = getCheckoutAddressLevel();
+            const isNewSectionVisible = newAddressSection && newAddressSection.style.display !== 'none';
+
+            if (level === '2_level') {
+                checkoutDistrictCol.style.display = 'none';
+                newDistrictInput.value = '';
+                newDistrictInput.required = false;
+                newDistrictInput.classList.remove('is-invalid');
+                checkoutCityCol.className = 'col-md-6';
+                checkoutWardCol.className = 'col-md-6';
+            } else {
+                checkoutDistrictCol.style.display = 'block';
+                newDistrictInput.required = isNewSectionVisible;
+                checkoutCityCol.className = 'col-md-4';
+                checkoutDistrictCol.className = 'col-md-4';
+                checkoutWardCol.className = 'col-md-4';
+            }
+        }
+
+        checkoutLevelRadios.forEach(radio => {
+            radio.addEventListener('change', syncCheckoutAddressLevelUI);
+        });
+
+        function updateCheckoutMarkerAndFields(lat, lng) {
+            const fixedLat = Number(lat).toFixed(7);
+            const fixedLng = Number(lng).toFixed(7);
+            checkoutLatInput.value = fixedLat;
+            checkoutLngInput.value = fixedLng;
+            checkoutMapCoordsPreview.textContent = `Tọa độ: ${fixedLat}, ${fixedLng}`;
+
+            if (checkoutMapInstance) {
+                if (!checkoutMapMarker) {
+                    checkoutMapMarker = L.marker([lat, lng], { draggable: true }).addTo(checkoutMapInstance);
+                    checkoutMapMarker.on('dragend', function () {
+                        const pos = checkoutMapMarker.getLatLng();
+                        updateCheckoutMarkerAndFields(pos.lat, pos.lng);
+                    });
+                } else {
+                    checkoutMapMarker.setLatLng([lat, lng]);
+                }
+                checkoutMapInstance.setView([lat, lng], 16);
+            }
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(fixedLat)}&lon=${encodeURIComponent(fixedLng)}&accept-language=vi`)
+                .then(res => res.json())
+                .then(place => {
+                    if (!place || !place.address) return;
+                    const addr = place.address;
+                    const detailParts = [addr.house_number, addr.road].filter(Boolean);
+                    if (detailParts.length > 0) {
+                        document.getElementById('new_address').value = detailParts.join(' ');
+                    } else if (place.display_name) {
+                        document.getElementById('new_address').value = place.display_name.split(',')[0].trim();
+                    }
+
+                    const city = addr.city || addr.state || addr.province || '';
+                    const district = addr.county || addr.suburb || addr.district || '';
+                    const ward = addr.quarter || addr.neighbourhood || addr.village || addr.ward || addr.suburb || '';
+
+                    if (city) document.getElementById('new_city').value = city;
+                    if (ward) document.getElementById('new_ward').value = ward;
+                    if (getCheckoutAddressLevel() === '3_level') {
+                        newDistrictInput.value = district;
+                    }
+                })
+                .catch(err => console.error('Checkout reverse geocode error:', err));
+        }
+
+        function initCheckoutMap() {
+            if (checkoutMapInstance || typeof L === 'undefined') return;
+            const defaultLat = parseFloat(checkoutLatInput.value) || 10.9447;
+            const defaultLng = parseFloat(checkoutLngInput.value) || 106.8243;
+
+            checkoutMapInstance = L.map('checkoutMapCanvas').setView([defaultLat, defaultLng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(checkoutMapInstance);
+
+            checkoutMapInstance.on('click', function (e) {
+                updateCheckoutMarkerAndFields(e.latlng.lat, e.latlng.lng);
+            });
+        }
+
+        if (checkoutToggleMapBtn) {
+            checkoutToggleMapBtn.addEventListener('click', function () {
+                const isHidden = checkoutMapWrapper.style.display === 'none';
+                checkoutMapWrapper.style.display = isHidden ? 'block' : 'none';
+                if (isHidden) {
+                    initCheckoutMap();
+                    setTimeout(() => {
+                        if (checkoutMapInstance) checkoutMapInstance.invalidateSize();
+                    }, 150);
+                }
+            });
+        }
+
+        if (checkoutLocateMeBtn) {
+            checkoutLocateMeBtn.addEventListener('click', function () {
+                if (!navigator.geolocation) {
+                    errorAlert.classList.remove('d-none');
+                    errorAlertMessage.textContent = 'Trình duyệt không hỗ trợ định vị GPS.';
+                    return;
+                }
+                checkoutMapWrapper.style.display = 'block';
+                initCheckoutMap();
+                setTimeout(() => {
+                    if (checkoutMapInstance) checkoutMapInstance.invalidateSize();
+                }, 150);
+
+                navigator.geolocation.getCurrentPosition(
+                    pos => updateCheckoutMarkerAndFields(pos.coords.latitude, pos.coords.longitude),
+                    () => {
+                        errorAlert.classList.remove('d-none');
+                        errorAlertMessage.textContent = 'Không thể lấy vị trí hiện tại. Vui lòng chọn trực tiếp trên bản đồ.';
+                    }
+                );
+            });
+        }
+
+        if (checkoutMapSearchBtn) {
+            checkoutMapSearchBtn.addEventListener('click', function () {
+                const q = checkoutMapSearchInput.value.trim();
+                if (!q) return;
+                fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=vn&accept-language=vi&q=${encodeURIComponent(q)}`)
+                    .then(res => res.json())
+                    .then(results => {
+                        if (Array.isArray(results) && results.length > 0) {
+                            updateCheckoutMarkerAndFields(parseFloat(results[0].lat), parseFloat(results[0].lon));
+                        } else {
+                            errorAlert.classList.remove('d-none');
+                            errorAlertMessage.textContent = 'Không tìm thấy vị trí phù hợp trên bản đồ.';
+                        }
+                    })
+                    .catch(() => {
+                        errorAlert.classList.remove('d-none');
+                        errorAlertMessage.textContent = 'Lỗi tìm kiếm địa chỉ trên bản đồ.';
+                    });
+            });
+        }
+
         function syncCartToSession() {
             const savedCart = localStorage.getItem('cart');
             let cartItems = [];
@@ -327,14 +533,13 @@
                 return Promise.resolve(false);
             }
 
-            // Convert cart items to session format — dùng book.Price trực tiếp (số)
             const sessionCart = cartItems.map(item => {
                 const book = allBooks.find(b => b.BookID == item.id);
                 if (book) {
                     return {
                         product_id: item.id,
                         quantity: item.quantity,
-                        price: parseFloat(book.Price) // Price là số, không dùng toLocaleString
+                        price: parseFloat(book.Price)
                     };
                 }
                 return null;
@@ -359,9 +564,7 @@
             });
         }
 
-        // Function to update checkout UI
         function updateCheckoutUI() {
-            // Get cart data from localStorage
             const savedCart = localStorage.getItem('cart');
             let cartItems = [];
 
@@ -376,7 +579,6 @@
                 }
             }
 
-            // If cart is empty, redirect to cart page
             if (cartItems.length === 0) {
                 Swal.fire({
                     title: 'Giỏ hàng trống',
@@ -384,23 +586,21 @@
                     icon: 'warning',
                     confirmButtonColor: '#e74c3c',
                     confirmButtonText: 'Đi đến cửa hàng'
-                }).then((result) => {
+                }).then(() => {
                     window.location.href = '/shop';
                 });
                 return;
             }
 
-            // Generate cart items HTML
             let html = '';
             let totalItems = 0;
             let subtotal = 0;
 
             cartItems.forEach(item => {
-                // Find book details from allBooks array
                 const book = allBooks.find(b => b.BookID == item.id);
 
                 if (book) {
-                    const price = parseFloat(book.Price); // Price là số từ PHP, không cần convert
+                    const price = parseFloat(book.Price);
                     const itemTotal = price * item.quantity;
                     totalItems += item.quantity;
                     subtotal += itemTotal;
@@ -425,11 +625,9 @@
 
             checkoutTableBody.innerHTML = html;
 
-            // Update summary
             orderSummaryCount.textContent = `${totalItems} sản phẩm`;
             orderSubtotal.textContent = `${subtotal.toLocaleString()} ₫`;
 
-            // Store order summary for submission
             window.orderSummary = {
                 items: cartItems,
                 subtotal: subtotal,
@@ -439,21 +637,14 @@
                 discount: 0
             };
 
-            // Re-apply promo discount if already validated
             applyCurrentPromo();
 
-            // Sync cart to session — lưu Promise để PayPal button có thể await
             window.cartSyncPromise = syncCartToSession();
         }
 
-        // Promo state
-        // null = chưa áp dụng gì, object = hợp lệ, false = không hợp lệ
         window.currentPromo = null;
-        // Trạng thái của ô promo: 'empty' | 'valid' | 'invalid'
         window.promoState = 'empty';
 
-        // *** SỬA 3/3 (tiếp): Disable nút COD khi promo chưa hợp lệ.
-        //     GitHub gốc: không có hàm này.
         function updatePlaceOrderButton() {
             if (window.promoState === 'invalid') {
                 placeOrderButton.disabled = true;
@@ -464,7 +655,6 @@
             }
         }
 
-        // Khi người dùng thay đổi nội dung ô promo, reset trạng thái
         document.getElementById('promoCodeInput').addEventListener('input', function () {
             const val = this.value.trim();
             if (val === '') {
@@ -474,14 +664,13 @@
                 document.getElementById('promoMessage').className = 'form-text mt-1';
                 applyCurrentPromo();
             } else {
-                // Có nội dung nhưng chưa bấm "Áp dụng" → coi như chưa hợp lệ
                 window.currentPromo = null;
                 window.promoState = 'invalid';
                 document.getElementById('promoMessage').className = 'form-text text-warning mt-1';
                 document.getElementById('promoMessage').textContent = 'Nhấn "Áp dụng" để kiểm tra mã.';
                 applyCurrentPromo();
             }
-            updatePlaceOrderButton(); // *** SỬA 3/3
+            updatePlaceOrderButton();
         });
 
         function applyCurrentPromo() {
@@ -510,7 +699,6 @@
             }
         }
 
-        // Apply promo button handler
         document.getElementById('applyPromoBtn').addEventListener('click', function () {
             const code = document.getElementById('promoCodeInput').value.trim();
             const msgEl = document.getElementById('promoMessage');
@@ -543,13 +731,13 @@
                     msgEl.textContent = data.message;
                 }
                 applyCurrentPromo();
-                updatePlaceOrderButton(); // *** SỬA 3/3
+                updatePlaceOrderButton();
             })
             .catch(() => {
                 window.promoState = 'invalid';
                 msgEl.className = 'form-text text-danger mt-1';
                 msgEl.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
-                updatePlaceOrderButton(); // *** SỬA 3/3
+                updatePlaceOrderButton();
             })
             .finally(() => {
                 this.disabled = false;
@@ -557,14 +745,9 @@
             });
         });
 
-        // -----------------------------------------------------------------------
-        // Hàm build FormData từ form checkout (dùng chung cho cả COD và PayPal)
-        // Expose lên window để PayPal SDK (load sau) có thể gọi được
-        // -----------------------------------------------------------------------
         window.buildCheckoutFormData = function(selectedPaymentMethod) {
             const formData = new FormData();
             const addressId = document.getElementById('address_id');
-            const displayAddressSection = document.getElementById('displayAddressSection');
 
             const isUsingExistingAddress = addressId &&
                 addressId.value !== '0' &&
@@ -574,10 +757,14 @@
             if (isUsingExistingAddress) {
                 formData.append('address_id', addressId.value);
             } else {
+                const level = getCheckoutAddressLevel();
+                formData.append('address_level', level);
                 formData.append('new_address', document.getElementById('new_address').value);
                 formData.append('new_ward', document.getElementById('new_ward').value);
-                formData.append('new_district', document.getElementById('new_district').value);
+                formData.append('new_district', level === '3_level' ? document.getElementById('new_district').value : '');
                 formData.append('new_city', document.getElementById('new_city').value);
+                formData.append('latitude', checkoutLatInput.value);
+                formData.append('longitude', checkoutLngInput.value);
             }
 
             formData.append('payment_method_id', selectedPaymentMethod.value);
@@ -589,12 +776,7 @@
             return formData;
         };
 
-        // -----------------------------------------------------------------------
-        // Validate form trước khi đặt hàng (dùng chung cho cả COD và PayPal)
-        // Trả về true nếu hợp lệ — expose lên window
-        // -----------------------------------------------------------------------
         window.validateCheckoutForm = function() {
-            // Chặn nếu mã promo không hợp lệ
             if (window.promoState === 'invalid') {
                 errorAlert.classList.remove('d-none');
                 errorAlertMessage.textContent = 'Mã khuyến mãi không hợp lệ. Vui lòng xóa mã hoặc nhập mã đúng trước khi đặt hàng.';
@@ -603,8 +785,8 @@
                 return false;
             }
 
-            const isUsingNewAddress = document.getElementById('displayAddressSection') ?
-                document.getElementById('displayAddressSection').style.display === 'none' : true;
+            const isUsingNewAddress = displayAddressSection ?
+                displayAddressSection.style.display === 'none' : true;
 
             let requiredFields;
             if (isUsingNewAddress) {
@@ -646,9 +828,6 @@
             return true;
         };
 
-        // -----------------------------------------------------------------------
-        // Xử lý sau khi đặt hàng thành công — expose lên window
-        // -----------------------------------------------------------------------
         window.handleOrderSuccess = function(orderId) {
             Swal.fire({
                 title: 'Đặt hàng thành công!',
@@ -665,11 +844,6 @@
             });
         };
 
-        // *** SỬA 3/3 (tiếp): Click handler nút COD — gọi /process_checkout.
-        //     GitHub gốc: không có đoạn này.
-        // -----------------------------------------------------------------------
-        // Nút "Đặt hàng" — COD
-        // -----------------------------------------------------------------------
         placeOrderButton.addEventListener('click', function () {
             if (!window.validateCheckoutForm()) return;
 
@@ -722,11 +896,6 @@
                 });
         });
 
-        // *** SỬA 3/3 (tiếp): Ẩn/hiện nút COD vs PayPal theo radio được chọn.
-        //     GitHub gốc: không có hàm này.
-        // -----------------------------------------------------------------------
-        // Ẩn/hiện nút tùy theo phương thức thanh toán được chọn
-        // -----------------------------------------------------------------------
         function togglePaymentButtons() {
             const selected = document.querySelector('input[name="paymentMethod"]:checked');
             const isPayPal = selected && selected.dataset.type === 'paypal';
@@ -739,12 +908,8 @@
             radio.addEventListener('change', togglePaymentButtons);
         });
 
-        // Khởi tạo lần đầu — COD checked mặc định nên nút COD hiện, PayPal ẩn
         togglePaymentButtons();
 
-        // -----------------------------------------------------------------------
-        // Form input — clear validation errors
-        // -----------------------------------------------------------------------
         checkoutForm.querySelectorAll('input, select, textarea').forEach(element => {
             element.addEventListener('input', function () {
                 if (this.value.trim()) this.classList.remove('is-invalid');
@@ -754,14 +919,6 @@
             });
         });
 
-        // -----------------------------------------------------------------------
-        // Xử lý địa chỉ mới / địa chỉ có sẵn
-        // -----------------------------------------------------------------------
-        const newAddressBtn = document.getElementById('newAddressBtn');
-        const cancelNewAddressBtn = document.getElementById('cancelNewAddressBtn');
-        const displayAddressSection = document.getElementById('displayAddressSection');
-        const newAddressSection = document.getElementById('newAddressSection');
-
         if (newAddressBtn) {
             newAddressBtn.addEventListener('click', function () {
                 displayAddressSection.style.display = 'none';
@@ -769,9 +926,9 @@
                 newAddressBtn.style.display = 'none';
                 document.getElementById('new_address').required = true;
                 document.getElementById('new_city').required = true;
-                document.getElementById('new_district').required = true;
                 document.getElementById('new_ward').required = true;
                 document.getElementById('address_id').value = '0';
+                syncCheckoutAddressLevelUI();
             });
         }
 
@@ -788,10 +945,8 @@
             });
         }
 
-        // -----------------------------------------------------------------------
-        // Khởi tạo UI
-        // -----------------------------------------------------------------------
         updateCheckoutUI();
+        syncCheckoutAddressLevelUI();
 
         if (document.getElementById('displayAddressSection')) {
             document.getElementById('new_address').required = false;
@@ -803,18 +958,14 @@
 </script>
 
 <?php
-// Lấy PayPal Client ID để inject vào JS
 require_once ROOT_PATH . '/config/paypal.php';
 ?>
-<!-- PayPal JS SDK — chỉ load khi có Client ID hợp lệ -->
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY === 'VND' ? 'USD' : htmlspecialchars(PAYPAL_CURRENCY) ?>&intent=capture" defer></script>
 
 <script>
-    // Khởi tạo PayPal Buttons sau khi PayPal SDK đã load
     window.addEventListener('load', function () {
         if (typeof paypal === 'undefined') {
             console.warn('PayPal SDK chưa load. Kiểm tra Client ID trong config/paypal.php');
-            // Hiển thị thông báo lỗi trong container PayPal thay vì để trống
             const container = document.getElementById('paypal-button-container');
             if (container) {
                 container.innerHTML = `
@@ -834,11 +985,7 @@ require_once ROOT_PATH . '/config/paypal.php';
                 height: 45
             },
 
-            // ---------------------------------------------------------------
-            // Bước 1: Tạo PayPal Order (gọi lên server)
-            // ---------------------------------------------------------------
             createOrder: function (data, actions) {
-                // Validate form trước khi mở popup PayPal
                 if (!window.validateCheckoutForm()) {
                     return Promise.reject(new Error('__silent__'));
                 }
@@ -846,7 +993,6 @@ require_once ROOT_PATH . '/config/paypal.php';
                 const selected = document.querySelector('input[name="paymentMethod"]:checked');
                 const formData = window.buildCheckoutFormData(selected);
 
-                // Đảm bảo cart đã được sync lên session trước khi gọi server
                 const syncPromise = window.cartSyncPromise instanceof Promise
                     ? window.cartSyncPromise
                     : syncCartToSession();
@@ -872,13 +1018,10 @@ require_once ROOT_PATH . '/config/paypal.php';
                         });
                         return Promise.reject(new Error('__silent__'));
                     }
-                    return data.id; // PayPal Order ID
+                    return data.id;
                 });
             },
 
-            // ---------------------------------------------------------------
-            // Bước 2: User đã approve trên popup PayPal → capture
-            // ---------------------------------------------------------------
             onApprove: function (data, actions) {
                 Swal.fire({
                     title: 'Đang xử lý thanh toán...',
@@ -921,9 +1064,6 @@ require_once ROOT_PATH . '/config/paypal.php';
                 });
             },
 
-            // ---------------------------------------------------------------
-            // User đóng popup PayPal mà không thanh toán
-            // ---------------------------------------------------------------
             onCancel: function (data) {
                 Swal.fire({
                     title: 'Đã hủy thanh toán',
@@ -934,11 +1074,7 @@ require_once ROOT_PATH . '/config/paypal.php';
                 });
             },
 
-            // ---------------------------------------------------------------
-            // Lỗi từ PayPal SDK (chỉ hiện khi lỗi thật, không phải do mình reject)
-            // ---------------------------------------------------------------
             onError: function (err) {
-                // Bỏ qua lỗi silent (do mình chủ động reject sau khi đã hiện Swal)
                 if (err && err.message === '__silent__') return;
 
                 console.error('[PayPal] onError:', err);
@@ -985,19 +1121,16 @@ require_once ROOT_PATH . '/config/paypal.php';
         font-weight: 500;
     }
 
-    /* *** SỬA 3/3: Style cho nút COD khi bị disabled (promo chưa hợp lệ) */
     #placeOrderButton:disabled {
         opacity: 0.6;
         cursor: not-allowed;
         pointer-events: auto;
     }
 
-    /* PayPal container */
     #paypal-button-container {
         min-height: 45px;
     }
 
-    /* Form validation */
     .form-control.is-invalid,
     .form-select.is-invalid {
         border-color: #dc3545;
