@@ -12,10 +12,62 @@
             </div>
             <div class="col-md-6">
                 <div class="mb-3">
-                    <label for="author" class="form-label">Tác giả <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="author" name="Author" placeholder="Nhập tên tác giả"
-                        required oninvalid="this.setCustomValidity('Vui lòng nhập tên tác giả')"
-                        oninput="this.setCustomValidity('')" value="<?= $book['Author'] ?? '' ?>">
+                    <label class="form-label">Tác giả <span class="text-danger">*</span></label>
+                    <?php if (!empty($authorChoices)): ?>
+                        <?php
+                        $selectedAuthorIds  = array_map('intval', $bookSelection['AuthorIDs'] ?? []);
+                        $authorNameMap      = array_column($authorChoices, 'Name', 'ID');
+                        $selectedAuthorText = $selectedAuthorIds
+                            ? implode(', ', array_map(fn($id) => htmlspecialchars($authorNameMap[$id] ?? ''), $selectedAuthorIds))
+                            : htmlspecialchars($book['Author'] ?? '');
+                        ?>
+                        <!-- Chế độ xem: hiển thị text -->
+                        <div id="author-display" class="form-control bg-light">
+                            <?= $selectedAuthorText ?: '<span class="text-muted">Chưa có tác giả</span>' ?>
+                        </div>
+                        <!-- Chế độ sửa: hiển thị select -->
+                        <div id="author-edit" class="d-none">
+                            <select class="form-select author-select" name="AuthorIDs[]" required
+                                oninvalid="this.setCustomValidity('Vui lòng chọn tác giả')"
+                                oninput="this.setCustomValidity('')">
+                                <option value="">Chọn tác giả</option>
+                                <?php foreach ($authorChoices as $a): ?>
+                                    <option value="<?= (int)$a['ID'] ?>"
+                                        <?= (int)$a['ID'] === ($selectedAuthorIds[0] ?? 0) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($a['Name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div id="extra-author-rows" class="mt-2">
+                                <?php for ($ai = 1; $ai < count($selectedAuthorIds); $ai++): ?>
+                                    <div class="d-flex align-items-center mt-1 extra-author-row">
+                                        <select class="form-select me-2 author-select" name="AuthorIDs[]">
+                                            <option value="">Chọn tác giả</option>
+                                            <?php foreach ($authorChoices as $a): ?>
+                                                <option value="<?= (int)$a['ID'] ?>"
+                                                    <?= (int)$a['ID'] === $selectedAuthorIds[$ai] ? 'selected' : '' ?>>
+                                                    <?= htmlspecialchars($a['Name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="button" class="btn btn-outline-danger btn-sm remove-author-row">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                <?php endfor; ?>
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm mt-1" id="add-author-btn">
+                                <i class="fas fa-plus me-1"></i> Thêm tác giả
+                            </button>
+                        </div>
+                        <input type="hidden" name="Author" value="<?= htmlspecialchars($book['Author'] ?? '') ?>">
+                    <?php else: ?>
+                        <input type="text" class="form-control" id="author" name="Author"
+                            placeholder="Nhập tên tác giả" required
+                            oninvalid="this.setCustomValidity('Vui lòng nhập tên tác giả')"
+                            oninput="this.setCustomValidity('')"
+                            value="<?= htmlspecialchars($book['Author'] ?? '') ?>">
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -23,11 +75,41 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="mb-3">
-                    <label for="publisher" class="form-label">Nhà xuất bản <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="publisher" name="Publisher"
-                        placeholder="Nhập nhà xuất bản" required
-                        oninvalid="this.setCustomValidity('Vui lòng nhập nhà xuất bản')"
-                        oninput="this.setCustomValidity('')" value="<?= $book['Publisher'] ?? '' ?>">
+                    <label class="form-label">Nhà xuất bản <span class="text-danger">*</span></label>
+                    <?php if (!empty($publisherChoices)): ?>
+                        <?php
+                        $selectedPublisherId   = (int)($bookSelection['PublisherID'] ?? 0);
+                        $publisherNameMap      = array_column($publisherChoices, 'Name', 'ID');
+                        $selectedPublisherText = $selectedPublisherId
+                            ? htmlspecialchars($publisherNameMap[$selectedPublisherId] ?? '')
+                            : htmlspecialchars($book['Publisher'] ?? '');
+                        ?>
+                        <!-- Chế độ xem: hiển thị text -->
+                        <div id="publisher-display" class="form-control bg-light">
+                            <?= $selectedPublisherText ?: '<span class="text-muted">Chưa có nhà xuất bản</span>' ?>
+                        </div>
+                        <!-- Chế độ sửa: hiển thị select -->
+                        <div id="publisher-edit" class="d-none">
+                            <select class="form-select" id="publisher_select" name="PublisherID" required
+                                oninvalid="this.setCustomValidity('Vui lòng chọn nhà xuất bản')"
+                                oninput="this.setCustomValidity('')">
+                                <option value="">Chọn nhà xuất bản</option>
+                                <?php foreach ($publisherChoices as $p): ?>
+                                    <option value="<?= (int)$p['ID'] ?>"
+                                        <?= (int)$p['ID'] === $selectedPublisherId ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($p['Name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <input type="hidden" name="Publisher" value="<?= htmlspecialchars($book['Publisher'] ?? '') ?>">
+                    <?php else: ?>
+                        <input type="text" class="form-control" id="publisher" name="Publisher"
+                            placeholder="Nhập nhà xuất bản" required
+                            oninvalid="this.setCustomValidity('Vui lòng nhập nhà xuất bản')"
+                            oninput="this.setCustomValidity('')"
+                            value="<?= htmlspecialchars($book['Publisher'] ?? '') ?>">
+                    <?php endif; ?>
                 </div>
             </div>
             <div class="col-md-6">
@@ -195,6 +277,49 @@
             }
         });
         </script>
+
+        <?php if (!empty($authorChoices)): ?>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var authorTemplate = <?= json_encode(
+                '<div class="d-flex align-items-center mt-1 extra-author-row">' .
+                '<select class="form-select me-2 author-select" name="AuthorIDs[]">' .
+                '<option value="">Chọn tác giả</option>' .
+                implode('', array_map(function($a) {
+                    return '<option value="' . (int)$a['ID'] . '">' . htmlspecialchars($a['Name']) . '</option>';
+                }, $authorChoices)) .
+                '</select>' .
+                '<button type="button" class="btn btn-outline-danger btn-sm remove-author-row">' .
+                '<i class="fas fa-times"></i>' .
+                '</button>' .
+                '</div>'
+            ) ?>;
+
+            var addAuthorBtn = document.getElementById('add-author-btn');
+            var extraAuthorRows = document.getElementById('extra-author-rows');
+
+            if (addAuthorBtn) {
+                addAuthorBtn.addEventListener('click', function () {
+                    var div = document.createElement('div');
+                    div.innerHTML = authorTemplate;
+                    var row = div.firstChild;
+                    extraAuthorRows.appendChild(row);
+                    row.querySelector('.remove-author-row').addEventListener('click', function () {
+                        row.remove();
+                    });
+                });
+            }
+
+            if (extraAuthorRows) {
+                extraAuthorRows.querySelectorAll('.remove-author-row').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        btn.closest('.extra-author-row').remove();
+                    });
+                });
+            }
+        });
+        </script>
+        <?php endif; ?>
 
         <div class="row">
             <div class="col-md-6" style="display: none;">
