@@ -228,7 +228,7 @@ $profile = $directoryProfile;
                             $paginationPage = $directoryPageNumber;
                             $paginationUrl = $base . '/detail';
                             $paginationParams = ['id' => (int) $profile['ID']];
-                            include __DIR__ . '/../shared/directory-pagination.php';
+                            include __DIR__ . '/../directory-pagination.php';
                             ?>
                         <?php endif; ?>
                     </div>

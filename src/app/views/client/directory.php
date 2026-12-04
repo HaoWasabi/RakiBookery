@@ -143,6 +143,6 @@ $profile = $directoryProfile;
         ? ['id' => (int) $profile['ID']]
         : ['q' => $directoryQuery];
 
-    include __DIR__ . '/../shared/directory-pagination.php';
+    include __DIR__ . '/../directory-pagination.php';
     ?>
 </div>
