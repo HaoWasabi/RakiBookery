@@ -132,6 +132,14 @@ class OrderController extends BaseController
         if ($result) {
             $this->snsService->notifyStatusChanged($orderId, $status);
 
+            // Trigger milestone grant when an order is delivered successfully
+            if ($status === 'delivered_success') {
+                $order = $this->orderModel->getOrderById($orderId);
+                if ($order && !empty($order['UserID'])) {
+                    $this->promoModel->checkAndGrantMilestone((int) $order['UserID']);
+                }
+            }
+
             $this->responseJson([
                 'success' => true,
                 'message' => 'Cập nhật trạng thái đơn hàng thành công'
@@ -246,13 +254,14 @@ class OrderController extends BaseController
         $totalAmount = $subtotal;
 
         if (!empty($promoCode)) {
-            $promo = $this->promoModel->getActivePromoByName($promoCode);
+            $error = '';
+            $promo = $this->promoModel->validatePromoForUser($promoCode, (int) $userId, $error);
             if ($promo) {
                 $promoId = $promo['PromoID'];
                 $discount = ($subtotal * $promo['Discounted']) / 100;
                 $totalAmount = $subtotal - $discount;
             } else {
-                $this->responseJson(['success' => false, 'message' => 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.']);
+                $this->responseJson(['success' => false, 'message' => $error ?: 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.']);
                 return;
             }
         }
@@ -281,6 +290,12 @@ class OrderController extends BaseController
             error_log('processCheckout transaction failed: ' . $e->getMessage());
             $this->responseJson(['success' => false, 'message' => $e->getMessage()]);
             return;
+        }
+
+        // Post-commit promo bookkeeping
+        if ($promoId) {
+            $this->promoModel->incrementUsedCount((int) $promoId);
+            $this->promoModel->markUserPromoUsed((int) $userId, (int) $promoId);
         }
 
         $this->snsService->notifyNewOrder($orderId, $totalAmount, 'COD');

@@ -35,9 +35,61 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
+                            <label for="Type" class="form-label">Loại mã</label>
+                            <select class="form-select" id="Type" name="Type" disabled>
+                                <option value="manual" <?= ($promo['Type'] ?? 'manual') === 'manual' ? 'selected' : '' ?>>Manual (gán tay)</option>
+                                <option value="auto_milestone" <?= ($promo['Type'] ?? '') === 'auto_milestone' ? 'selected' : '' ?>>Auto Milestone (tự động theo ngưỡng)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="Scope" class="form-label">Phạm vi</label>
+                            <select class="form-select" id="Scope" name="Scope" disabled>
+                                <option value="public" <?= ($promo['Scope'] ?? 'public') === 'public' ? 'selected' : '' ?>>Public (tất cả người dùng)</option>
+                                <option value="personal" <?= ($promo['Scope'] ?? '') === 'personal' ? 'selected' : '' ?>>Personal (gán riêng từng người)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MilestoneAmount -->
+                <div class="row" id="milestoneRow"
+                    <?= ($promo['Type'] ?? 'manual') !== 'auto_milestone' ? 'style="display:none;"' : '' ?>>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="MilestoneAmount" class="form-label">Ngưỡng mua tích lũy (VNĐ)</label>
+                            <input type="number" class="form-control" id="MilestoneAmount" name="MilestoneAmount"
+                                value="<?= htmlspecialchars($promo['MilestoneAmount'] ?? '') ?>"
+                                placeholder="VD: 5000000" min="0" step="1000" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
                             <label for="DateCreated" class="form-label">Ngày tạo</label>
                             <input type="date" class="form-control" id="DateCreated" name="DateCreated"
                                 value="<?= htmlspecialchars($promo['DateCreated'] ?? '') ?>" disabled>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="ExpiryDate" class="form-label">Ngày hết hạn <span class="text-muted small">(để trống = không hạn)</span></label>
+                            <input type="date" class="form-control" id="ExpiryDate" name="ExpiryDate"
+                                value="<?= htmlspecialchars($promo['ExpiryDate'] ?? '') ?>" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="UsageLimit" class="form-label">Giới hạn lượt dùng <span class="text-muted small">(để trống = không giới hạn)</span></label>
+                            <input type="number" class="form-control" id="UsageLimit" name="UsageLimit"
+                                value="<?= htmlspecialchars($promo['UsageLimit'] ?? '') ?>"
+                                placeholder="VD: 100" min="1" step="1" disabled>
                         </div>
                     </div>
                     <div class="col-md-6">
@@ -47,6 +99,17 @@
                                 <option value="1" <?= ($promo['Status'] ?? 1) == 1 ? 'selected' : '' ?>>Hoạt động</option>
                                 <option value="0" <?= ($promo['Status'] ?? 1) == 0 ? 'selected' : '' ?>>Không hoạt động</option>
                             </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Usage stats (read-only) -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Số lượt đã dùng</label>
+                            <input type="text" class="form-control-plaintext fw-bold" readonly
+                                value="<?= (int)($promo['UsedCount'] ?? 0) ?> lượt">
                         </div>
                     </div>
                 </div>
@@ -76,17 +139,53 @@
             </form>
         </div>
     </div>
+
+    <?php if (($promo['Scope'] ?? 'public') === 'personal'): ?>
+    <!-- Assign promo to user (personal scope only) -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="m-0 font-weight-bold">Gán mã cho người dùng</h6>
+        </div>
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label for="assign-user-id" class="form-label">ID người dùng</label>
+                    <input type="number" class="form-control" id="assign-user-id"
+                        placeholder="Nhập UserID..." min="1">
+                </div>
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-primary w-100" id="assign-btn">
+                        <i class="fas fa-user-plus me-1"></i> Gán mã
+                    </button>
+                </div>
+                <div class="col-12">
+                    <div id="assign-message" class="form-text mt-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const form = document.getElementById('promo-form');
-        const editBtn = document.getElementById('edit-btn');
-        const saveBtn = document.getElementById('save-btn');
-        const cancelBtn = document.getElementById('cancel-btn');
+        const form          = document.getElementById('promo-form');
+        const editBtn       = document.getElementById('edit-btn');
+        const saveBtn       = document.getElementById('save-btn');
+        const cancelBtn     = document.getElementById('cancel-btn');
         const loadingSpinner = document.getElementById('loading-spinner');
-        const saveIcon = document.getElementById('save-icon');
-        const formFields = form.querySelectorAll('input:not([name="id"]), select');
+        const saveIcon      = document.getElementById('save-icon');
+        const typeSelect    = document.getElementById('Type');
+        const milestoneRow  = document.getElementById('milestoneRow');
+        const formFields    = form.querySelectorAll('input:not([name="id"]), select');
+
+        // Show/hide milestone row based on Type
+        function syncMilestoneRow() {
+            if (milestoneRow) {
+                milestoneRow.style.display = typeSelect.value === 'auto_milestone' ? '' : 'none';
+            }
+        }
+        typeSelect.addEventListener('change', syncMilestoneRow);
 
         // Store original values for cancel
         const originalValues = {};
@@ -104,6 +203,7 @@
                 field.value = originalValues[field.name] ?? field.value;
                 field.disabled = true;
             });
+            syncMilestoneRow();
             saveBtn.style.display = 'none';
             cancelBtn.style.display = 'none';
             editBtn.style.display = 'inline-block';
@@ -152,12 +252,11 @@
 
                     if (data.success) {
                         showSuccess('Thành công', data.message);
-
-                        // Update original values and switch back to view mode
                         formFields.forEach(field => {
                             originalValues[field.name] = field.value;
                             field.disabled = true;
                         });
+                        syncMilestoneRow();
                         saveBtn.style.display = 'none';
                         cancelBtn.style.display = 'none';
                         editBtn.style.display = 'inline-block';
@@ -173,6 +272,46 @@
                 });
             });
         });
+
+        // ── Assign to user ────────────────────────────────────────
+        const assignBtn = document.getElementById('assign-btn');
+        if (assignBtn) {
+            assignBtn.addEventListener('click', function () {
+                const userIdInput = document.getElementById('assign-user-id');
+                const msgEl       = document.getElementById('assign-message');
+                const userId      = parseInt(userIdInput.value);
+
+                if (!userId || userId < 1) {
+                    msgEl.className = 'form-text text-danger mt-1';
+                    msgEl.textContent = 'Vui lòng nhập UserID hợp lệ.';
+                    return;
+                }
+
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang gán...';
+
+                fetch('/api/promos/assign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, promoId: <?= intval($promo['PromoID']) ?> })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    msgEl.className = data.success
+                        ? 'form-text text-success mt-1'
+                        : 'form-text text-danger mt-1';
+                    msgEl.textContent = data.message;
+                })
+                .catch(() => {
+                    msgEl.className = 'form-text text-danger mt-1';
+                    msgEl.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
+                })
+                .finally(() => {
+                    this.disabled = false;
+                    this.innerHTML = '<i class="fas fa-user-plus me-1"></i> Gán mã';
+                });
+            });
+        }
     });
 
     // ── Ẩn / Hiện khuyến mãi ─────────────────────────────────────

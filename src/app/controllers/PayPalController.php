@@ -143,18 +143,18 @@ class PayPalController extends BaseController
         $promoCode   = trim($_POST['promo_code'] ?? '');
 
         if (!empty($promoCode)) {
-            $promo = $this->promoModel->getActivePromoByName($promoCode);
+            $userId2 = (int) ($_SESSION['UserID'] ?? 0);
+            $promoErr = '';
+            $promo = $userId2
+                ? $this->promoModel->validatePromoForUser($promoCode, $userId2, $promoErr)
+                : $this->promoModel->getActivePromoByName($promoCode);
             if (!$promo) {
-                throw new RuntimeException('Mã khuyến mãi không hợp lệ hoặc đã hết hạn.');
+                throw new RuntimeException($promoErr ?: 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.');
             }
             $promoId     = $promo['PromoID'];
             $discount    = ($subtotal * $promo['Discounted']) / 100;
             $totalAmount = $subtotal - $discount;
         }
-
-        $paymentMethodId = (int)($_POST['payment_method_id'] ?? 0);
-
-        return compact('userId', 'addressId', 'subtotal', 'totalAmount', 'promoId', 'paymentMethodId', 'recalculatedCart');
     }
 
     // -----------------------------------------------------------------------
@@ -497,6 +497,16 @@ class PayPalController extends BaseController
 
             // Idempotency: lưu để chặn double-submit trong cùng session
             $_SESSION['paypal_processed'][$paypalOrderId] = $orderId;
+
+
+            // Promo post-processing
+            if (!empty($checkout['promoId'])) {
+                $this->promoModel->incrementUsedCount((int) $checkout['promoId']);
+                $this->promoModel->markUserPromoUsed((int) $checkout['userId'], (int) $checkout['promoId']);
+            }
+
+            // Milestone: PayPal đã thanh toán xong → trigger ngay
+            $this->promoModel->checkAndGrantMilestone((int) $checkout['userId']);
 
             $this->snsService->notifyNewOrder($orderId, $checkout['totalAmount'], 'PayPal');
 

@@ -307,12 +307,34 @@
                     <hr>
 
                     <!-- Promo Code -->
-                    <div class="mb-3">
+                    <div class="mb-3" id="promoSection">
                         <label class="form-label small text-muted">Mã khuyến mãi</label>
-                        <div class="input-group input-group-sm">
-                            <input type="text" id="promoCodeInput" class="form-control"
-                                placeholder="Nhập mã khuyến mãi">
-                            <button class="btn btn-outline-secondary" type="button" id="applyPromoBtn">Áp dụng</button>
+
+                        <!-- Applied chip -->
+                        <div id="promoChip" class="d-none mb-2">
+                            <span class="badge bg-success fs-6 px-3 py-2">
+                                <i class="fas fa-tag me-1"></i>
+                                <span id="promoChipName"></span>
+                                <span id="promoChipPct" class="ms-1"></span>
+                                <button type="button" id="removePromoBtn"
+                                    class="btn-close btn-close-white ms-2"
+                                    style="font-size:.6rem;" aria-label="Xóa mã"></button>
+                            </span>
+                        </div>
+
+                        <!-- Input + dropdown -->
+                        <div id="promoInputArea" class="position-relative">
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="promoCodeInput" class="form-control"
+                                    placeholder="Nhập hoặc chọn mã khuyến mãi"
+                                    autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" id="applyPromoBtn">Áp dụng</button>
+                            </div>
+                            <!-- Dropdown suggestions -->
+                            <div id="promoDropdown"
+                                 class="d-none position-absolute w-100 bg-white border rounded shadow-sm"
+                                 style="z-index:9999; max-height:220px; overflow-y:auto; top:100%; left:0;">
+                            </div>
                         </div>
                         <div id="promoMessage" class="form-text mt-1"></div>
                     </div>
@@ -902,18 +924,73 @@
         window.currentPromo = null;
         window.promoState = 'empty';
 
-        function updatePlaceOrderButton() {
-            if (window.promoState === 'invalid') {
-                placeOrderButton.disabled = true;
-                placeOrderButton.title = 'Mã khuyến mãi không hợp lệ. Vui lòng xóa hoặc nhập mã đúng.';
-            } else {
-                placeOrderButton.disabled = false;
-                placeOrderButton.title = '';
+        // ── Promo dropdown suggestions ─────────────────────────────
+        let availablePromos = [];
+
+        fetch('/api/promos/available')
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    availablePromos = (data.promos || []).filter(p => p.available);
+                }
+            })
+            .catch(() => {});
+
+        const promoCodeInput  = document.getElementById('promoCodeInput');
+        const promoDropdown   = document.getElementById('promoDropdown');
+        const promoChip       = document.getElementById('promoChip');
+        const promoInputArea  = document.getElementById('promoInputArea');
+        const promoChipName   = document.getElementById('promoChipName');
+        const promoChipPct    = document.getElementById('promoChipPct');
+        const removePromoBtn  = document.getElementById('removePromoBtn');
+
+        function showPromoDropdown(query) {
+            const matches = query
+                ? availablePromos.filter(p =>
+                    p.Name.toUpperCase().includes(query.toUpperCase()))
+                : availablePromos;
+
+            if (matches.length === 0) {
+                promoDropdown.classList.add('d-none');
+                return;
             }
+
+            promoDropdown.innerHTML = matches.map(p => `
+                <div class="promo-suggestion-item px-3 py-2 border-bottom"
+                     style="cursor:pointer;"
+                     data-code="${p.Name}" data-pct="${p.Discounted}">
+                    <span class="fw-bold text-danger">${p.Name}</span>
+                    <span class="ms-2 text-muted small">Giảm ${p.Discounted}%</span>
+                    ${p.ExpiryDate ? `<span class="ms-2 text-muted small">HSD: ${p.ExpiryDate}</span>` : ''}
+                </div>
+            `).join('');
+
+            promoDropdown.querySelectorAll('.promo-suggestion-item').forEach(item => {
+                item.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    promoCodeInput.value = this.dataset.code;
+                    promoDropdown.classList.add('d-none');
+                    document.getElementById('applyPromoBtn').click();
+                });
+                item.addEventListener('mouseover', function () {
+                    this.style.background = '#f8f9fa';
+                });
+                item.addEventListener('mouseout', function () {
+                    this.style.background = '';
+                });
+            });
+
+            promoDropdown.classList.remove('d-none');
         }
 
-        document.getElementById('promoCodeInput').addEventListener('input', function () {
+        promoCodeInput.addEventListener('focus', function () {
+            showPromoDropdown(this.value.trim());
+        });
+
+        promoCodeInput.addEventListener('input', function () {
             const val = this.value.trim();
+            showPromoDropdown(val);
+
             if (val === '') {
                 window.currentPromo = null;
                 window.promoState = 'empty';
@@ -929,6 +1006,35 @@
             }
             updatePlaceOrderButton();
         });
+
+        document.addEventListener('click', function (e) {
+            if (!promoDropdown.contains(e.target) && e.target !== promoCodeInput) {
+                promoDropdown.classList.add('d-none');
+            }
+        });
+
+        // Remove applied promo
+        removePromoBtn.addEventListener('click', function () {
+            window.currentPromo = null;
+            window.promoState = 'empty';
+            promoCodeInput.value = '';
+            document.getElementById('promoMessage').textContent = '';
+            document.getElementById('promoMessage').className = 'form-text mt-1';
+            promoChip.classList.add('d-none');
+            promoInputArea.classList.remove('d-none');
+            applyCurrentPromo();
+            updatePlaceOrderButton();
+        });
+
+        function updatePlaceOrderButton() {
+            if (window.promoState === 'invalid') {
+                placeOrderButton.disabled = true;
+                placeOrderButton.title = 'Mã khuyến mãi không hợp lệ. Vui lòng xóa hoặc nhập mã đúng.';
+            } else {
+                placeOrderButton.disabled = false;
+                placeOrderButton.title = '';
+            }
+        }
 
         function applyCurrentPromo() {
             if (!window.orderSummary) return;
@@ -957,7 +1063,7 @@
         }
 
         document.getElementById('applyPromoBtn').addEventListener('click', function () {
-            const code = document.getElementById('promoCodeInput').value.trim();
+            const code = promoCodeInput.value.trim();
             const msgEl = document.getElementById('promoMessage');
 
             if (!code) {
@@ -968,6 +1074,7 @@
 
             this.disabled = true;
             this.textContent = 'Đang kiểm tra...';
+            promoDropdown.classList.add('d-none');
 
             fetch('/api/promos/validate', {
                 method: 'POST',
@@ -980,7 +1087,13 @@
                     window.currentPromo = data.promo;
                     window.promoState = 'valid';
                     msgEl.className = 'form-text text-success mt-1';
-                    msgEl.textContent = `Áp dụng thành công! Giảm ${data.promo.discounted}%`;
+                    msgEl.textContent = '';
+
+                    // Show chip, hide input
+                    promoChipName.textContent = data.promo.name;
+                    promoChipPct.textContent  = `(-${data.promo.discounted}%)`;
+                    promoChip.classList.remove('d-none');
+                    promoInputArea.classList.add('d-none');
                 } else {
                     window.currentPromo = null;
                     window.promoState = 'invalid';

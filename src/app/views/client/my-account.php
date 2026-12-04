@@ -16,6 +16,9 @@
                     <a href="/my-account/order-history" class="list-group-item list-group-item-action">
                         <i class="fas fa-clipboard-list me-2"></i> Lịch sử đơn hàng
                     </a>
+                    <a href="/my-account/promos" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tag me-2"></i> Khuyến mãi của tôi
+                    </a>
                     <a href="/cart" class="list-group-item list-group-item-action">
                         <i class="fas fa-shopping-cart me-2"></i> Giỏ hàng
                     </a>

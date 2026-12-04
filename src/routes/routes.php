@@ -305,6 +305,8 @@ $routes = [
     '/admin/promos/restore' => [$promoController, 'restorePromo'],
     '/admin/promos/data' => [$promoController, 'getPromosData'],
     '/api/promos/validate' => [$promoController, 'validatePromo'],
+    '/api/promos/available' => [$promoController, 'getAvailablePromosForUser'],
+    '/api/promos/assign' => [$promoController, 'assignPromoToUser'],
 
     '/api/statistics/revenue-by-year' => [$statictisController, 'getRevenueByYear'],
     '/api/statistics/top-customers' => [$statictisController, 'getTopCustomers'],
@@ -341,6 +343,7 @@ $routes = [
     '/about-us' => [$clientController, 'aboutUs'],
     '/contact-us' => [$clientController, 'contactUs'],
     '/my-account' => [$clientController, 'myAccount'],
+    '/my-account/promos' => [$clientController, 'myPromos'],
     '/my-account/update' => [$userController, 'updateUserInfo']
 ];
 

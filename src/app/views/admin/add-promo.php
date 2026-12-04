@@ -37,9 +37,58 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
+                            <label for="Type" class="form-label">Loại mã</label>
+                            <select class="form-select" id="Type" name="Type">
+                                <option value="manual" selected>Manual (gán tay)</option>
+                                <option value="auto_milestone">Auto Milestone (tự động theo ngưỡng)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="Scope" class="form-label">Phạm vi</label>
+                            <select class="form-select" id="Scope" name="Scope">
+                                <option value="public" selected>Public (tất cả người dùng)</option>
+                                <option value="personal">Personal (gán riêng từng người)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MilestoneAmount - only visible for auto_milestone -->
+                <div class="row" id="milestoneRow" style="display:none;">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="MilestoneAmount" class="form-label">Ngưỡng mua tích lũy (VNĐ)</label>
+                            <input type="number" class="form-control" id="MilestoneAmount" name="MilestoneAmount"
+                                placeholder="VD: 5000000" min="0" step="1000">
+                            <div class="form-text">Tổng tiền đơn hàng thành công để hệ thống tự phát mã này.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
                             <label for="DateCreated" class="form-label">Ngày tạo</label>
                             <input type="date" class="form-control" id="DateCreated" name="DateCreated"
                                 value="<?= date('Y-m-d') ?>">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="ExpiryDate" class="form-label">Ngày hết hạn <span class="text-muted small">(để trống = không hạn)</span></label>
+                            <input type="date" class="form-control" id="ExpiryDate" name="ExpiryDate">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="UsageLimit" class="form-label">Giới hạn lượt dùng <span class="text-muted small">(để trống = không giới hạn)</span></label>
+                            <input type="number" class="form-control" id="UsageLimit" name="UsageLimit"
+                                placeholder="VD: 100" min="1" step="1">
                         </div>
                     </div>
                     <div class="col-md-6">
@@ -71,10 +120,17 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const form = document.getElementById('promo-form');
-        const saveBtn = document.getElementById('save-btn');
+        const form          = document.getElementById('promo-form');
+        const saveBtn       = document.getElementById('save-btn');
         const loadingSpinner = document.getElementById('loading-spinner');
-        const saveIcon = document.getElementById('save-icon');
+        const saveIcon      = document.getElementById('save-icon');
+        const typeSelect    = document.getElementById('Type');
+        const milestoneRow  = document.getElementById('milestoneRow');
+
+        // Show/hide milestone field based on Type
+        typeSelect.addEventListener('change', function () {
+            milestoneRow.style.display = this.value === 'auto_milestone' ? '' : 'none';
+        });
 
         form.addEventListener('submit', function (e) {
             e.preventDefault();

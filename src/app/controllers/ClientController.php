@@ -177,6 +177,26 @@ class ClientController extends BaseController
         );
     }
 
+    public function myPromos()
+    {
+        $this->checkLogin();
+
+        require_once ROOT_PATH . '/app/models/Promo.php';
+        $promoModel = new Promo();
+        $this->data['promos'] = $promoModel->getAvailablePromosForUser((int) $_SESSION['UserID']);
+
+        $this->renderView(
+            'my-promos',
+            'Khuyến mãi của tôi',
+            true,
+            false,
+            [
+                ['title' => 'Tài khoản', 'url' => '/my-account'],
+                ['title' => 'Khuyến mãi của tôi', 'url' => '/my-account/promos']
+            ]
+        );
+    }
+
     public function aboutUs()
     {
         $this->renderView('about-us', 'Giới thiệu', true, true, [
