@@ -2,18 +2,25 @@
 
 define('ROOT_PATH', dirname(__DIR__));
 
-require_once "../app/controllers/CategoryController.php";
-require_once "../app/controllers/OrderController.php";
-require_once "../app/controllers/PromoController.php";
-require_once "../app/controllers/StatisticsController.php";
-require_once "../app/controllers/AuthController.php";
-require_once "../app/controllers/CategoryController.php";
-require_once "../app/controllers/UserController.php";
-require_once "../app/controllers/BookController.php";
-require_once "../app/controllers/ClientController.php";
-require_once "../app/controllers/AdminController.php";
-require_once "../app/controllers/PayPalController.php";
-require_once "../app/controllers/ReviewController.php";
+$controllerFiles = [
+    'CategoryController',
+    'OrderController',
+    'PromoController',
+    'StatisticsController',
+    'AuthController',
+    'UserController',
+    'BookController',
+    'ClientController',
+    'AdminController',
+    'PayPalController',
+    'ReviewController',
+    'DirectoryController'
+];
+
+foreach ($controllerFiles as $controllerFile) {
+    require_once ROOT_PATH . '/app/controllers/'
+        . $controllerFile . '.php';
+}
 
 $orderController = new OrderController();
 $promoController = new PromoController();
@@ -22,291 +29,335 @@ $bookController = new BookController();
 $statictisController = new StatisticsController();
 $categoryController = new CategoryController();
 $userController = new UserController();
-
 $authController = new AuthController();
-
 $clientController = new ClientController();
 $adminController = new AdminController();
 $reviewController = new ReviewController();
+$directoryController = new DirectoryController();
 
-// Parse the URL path
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$requestMethod = $_SERVER['REQUEST_METHOD'];
 
-// Auth routes
-if ($requestUri === "/admin/auth/login" || $requestUri === "/auth/login") {
-    $authController->login();
-} elseif ($requestUri === "/auth/register") {
-    $authController->register();
-} elseif ($requestUri === "/admin/logout" || $requestUri === "/logout") {
-    $authController->logout();
-} elseif ($requestUri === "/auth/get-cart-cookie") {
-    $authController->getCartFromCookie();
+if (preg_match(
+    '#^/api/directory/(authors|publishers)/(list|save)$#',
+    $requestUri,
+    $matches
+)) {
+    if ($matches[2] === 'list') {
+        $directoryController->listing($matches[1]);
+    } else {
+        $directoryController->save($matches[1]);
+    }
+    exit;
 }
-// Category Controller routes
-else if ($requestUri === "/api/categories/add") {
-    $categoryController->addCategory();
-} elseif ($requestUri === "/api/categories/update") {
-    $categoryController->updateCategory();
-} elseif ($requestUri === "/api/categories/toggle-status") {
-    $categoryController->toggleStatus();
+
+if (preg_match(
+    '#^/admin/(authors|publishers)(?:/(add|detail))?$#',
+    $requestUri,
+    $matches
+)) {
+    $directoryController->adminPage(
+        $matches[1],
+        $matches[2] ?? 'list'
+    );
+    exit;
 }
-// Order Controller routes
-elseif ($requestUri === "/api/orders/filtered") {
-    $orderController->getFilteredOrders();
-} elseif ($requestUri === "/api/orders/recentOrders") {
-    $orderController->getRecentOrders();
-} elseif ($requestUri === "/api/orders/cancel") {
-    $orderController->cancelOrder();
+
+if (preg_match(
+    '#^/(authors|publishers)(/detail)?$#',
+    $requestUri,
+    $matches
+)) {
+    $directoryController->publicPage(
+        $matches[1],
+        !empty($matches[2])
+    );
+    exit;
 }
-// Promo Controller routes
-elseif ($requestUri === "/admin/promos") {
-    $adminController->promos();
-} elseif ($requestUri === "/admin/promos/add" && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $promoController->addPromo();
-} elseif ($requestUri === "/admin/promos/add") {
-    $adminController->addPromoPage();
-} elseif ($requestUri === "/admin/promos/update") {
-    $promoController->updatePromo();
-} elseif ($requestUri === "/admin/promos/delete") {
-    $promoController->deletePromo();
-} elseif ($requestUri === "/admin/promos/restore") {
-    $promoController->restorePromo();
-} elseif ($requestUri === "/admin/promos/data") {
-    $promoController->getPromosData();
-} elseif ($requestUri === "/api/promos/validate") {
-    $promoController->validatePromo();
+
+if ($requestUri === '/api/products/add') {
+    $directoryController->saveBook(true);
+    exit;
 }
-// Order processing routes
-elseif ($_SERVER["REQUEST_URI"] === "/process_checkout") {
-    $orderController->processCheckout();
-} elseif ($requestUri === "/api/orders/update-status") {
-    $orderController->updateStatus();
-} elseif ($requestUri === "/api/orders/update-details") {
-    $orderController->updateOrderDetails();
+
+if ($requestUri === '/api/products/update') {
+    $directoryController->saveBook(false);
+    exit;
 }
-// Review routes
-elseif ($requestUri === "/api/reviews/submit") {
-    $reviewController->submit();
+
+if ($requestUri === '/api/products/filtered') {
+    if (
+        !empty($_SESSION['UserID']) &&
+        ($_SESSION['Role'] ?? '') === 'admin'
+    ) {
+        $bookController->getFilteredBooks();
+    } else {
+        $directoryController->catalog();
+    }
+    exit;
 }
-// PayPal routes
-elseif ($requestUri === "/paypal/create-order" && $_SERVER['REQUEST_METHOD'] === 'POST') {
+
+if (str_starts_with($requestUri, '/product-detail')) {
+    $directoryController->productDetail();
+    exit;
+}
+
+if ($requestUri === '/admin/profile') {
+    $uid = $_SESSION['UserID'] ?? null;
+
+    header(
+        'Location: ' . (
+            $uid
+                ? '/admin/users/user-info?id=' . (int) $uid
+                : '/admin/login'
+        )
+    );
+    exit;
+}
+
+if ($requestUri === '/admin/promos/add') {
+    if ($requestMethod === 'POST') {
+        $promoController->addPromo();
+    } else {
+        $adminController->addPromoPage();
+    }
+    exit;
+}
+
+if (
+    $requestUri === '/paypal/create-order' &&
+    $requestMethod === 'POST'
+) {
     $paypalController->createOrder();
-} elseif ($requestUri === "/paypal/capture-order" && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $paypalController->captureOrder();
+    exit;
 }
-// DEBUG: kiểm tra session và PayPal config (XÓA sau khi debug xong)
-elseif ($requestUri === "/debug/paypal") {
+
+if (
+    $requestUri === '/paypal/capture-order' &&
+    $requestMethod === 'POST'
+) {
+    $paypalController->captureOrder();
+    exit;
+}
+
+if ($requestUri === '/debug/paypal') {
+    if (
+        empty($_SESSION['UserID']) ||
+        ($_SESSION['Role'] ?? '') !== 'admin'
+    ) {
+        http_response_code(403);
+        exit;
+    }
+
     header('Content-Type: application/json');
     require_once ROOT_PATH . '/config/paypal.php';
 
     $result = [
-        'session_id'       => session_id(),
-        'session_cart'     => !empty($_SESSION['cart']) ? count($_SESSION['cart']) . ' items' : 'TRỐNG',
-        'session_user'     => $_SESSION['UserID'] ?? 'CHƯA ĐĂNG NHẬP',
-        'paypal_mode'      => PAYPAL_MODE,
-        'paypal_client_id' => PAYPAL_CLIENT_ID ? substr(PAYPAL_CLIENT_ID, 0, 8) . '...' : 'CHƯA CẤU HÌNH',
-        'paypal_api_base'  => PAYPAL_API_BASE,
-        'curl_enabled'     => function_exists('curl_init') ? 'YES' : 'NO',
-        'token_test'       => null,
-        'token_error'      => null,
+        'session_id' => session_id(),
+        'session_cart' => !empty($_SESSION['cart'])
+            ? count($_SESSION['cart']) . ' items'
+            : 'TRỐNG',
+        'session_user' => $_SESSION['UserID'] ?? 'CHƯA ĐĂNG NHẬP',
+        'paypal_mode' => PAYPAL_MODE,
+        'paypal_client_id' => PAYPAL_CLIENT_ID
+            ? substr(PAYPAL_CLIENT_ID, 0, 8) . '...'
+            : 'CHƯA CẤU HÌNH',
+        'paypal_api_base' => PAYPAL_API_BASE,
+        'curl_enabled' => function_exists('curl_init') ? 'YES' : 'NO',
+        'token_test' => null,
+        'token_error' => null
     ];
 
-    // Thử lấy token luôn
     if (function_exists('curl_init') && PAYPAL_CLIENT_ID) {
         $ch = curl_init(PAYPAL_API_BASE . '/v1/oauth2/token');
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_USERPWD        => PAYPAL_CLIENT_ID . ':' . PAYPAL_CLIENT_SECRET,
-            CURLOPT_POSTFIELDS     => 'grant_type=client_credentials',
-            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+            CURLOPT_POST => true,
+            CURLOPT_USERPWD => PAYPAL_CLIENT_ID . ':' . PAYPAL_CLIENT_SECRET,
+            CURLOPT_POSTFIELDS => 'grant_type=client_credentials',
+            CURLOPT_HTTPHEADER => [
+                'Accept: application/json'
+            ],
             CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_SSL_VERIFYHOST => false,
-            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_TIMEOUT => 10
         ]);
-        $resp     = curl_exec($ch);
+
+        $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlErr  = curl_error($ch);
+        $curlError = curl_error($ch);
         curl_close($ch);
 
-        if ($curlErr) {
-            $result['token_error'] = 'cURL error: ' . $curlErr;
+        if ($curlError) {
+            $result['token_error'] = 'cURL error: ' . $curlError;
         } elseif ($httpCode === 200) {
             $result['token_test'] = 'OK - HTTP 200';
         } else {
-            $result['token_error'] = 'HTTP ' . $httpCode . ': ' . $resp;
+            $result['token_error'] = 'HTTP ' . $httpCode . ': ' . $response;
         }
     }
 
-    echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    echo json_encode(
+        $result,
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+    );
     exit;
 }
-// Chat proxy route (tránh CORS khi gọi Lambda từ browser)
-elseif ($requestUri === "/api/chat" && $_SERVER['REQUEST_METHOD'] === 'POST') {
+
+if ($requestUri === '/api/chat' && $requestMethod === 'POST') {
     header('Content-Type: application/json; charset=utf-8');
 
-    $raw     = file_get_contents('php://input');
-    $decoded = json_decode($raw, true);
+    $decoded = json_decode(file_get_contents('php://input'), true);
+    $decoded = is_array($decoded) ? $decoded : [];
 
-    // Hỗ trợ cả { prompt } và { message } từ JS
-    $prompt  = $decoded['prompt'] ?? $decoded['message'] ?? '';
+    $prompt = $decoded['prompt'] ?? $decoded['message'] ?? '';
     $history = $decoded['history'] ?? [];
 
     if (empty($prompt)) {
         http_response_code(400);
-        echo json_encode(['error' => 'MISSING_PROMPT', 'message' => 'Thiếu trường prompt']);
+
+        echo json_encode([
+            'error' => 'MISSING_PROMPT',
+            'message' => 'Thiếu trường prompt'
+        ]);
         exit;
     }
 
-    $lambdaUrl = env('AI_API_URL', '');
-    $payload = json_encode(['prompt' => $prompt, 'history' => $history]);
+    $ch = curl_init(env('AI_API_URL', ''));
 
-    $ch = curl_init($lambdaUrl);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $payload,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_TIMEOUT        => 60,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode([
+            'prompt' => $prompt,
+            'history' => $history
+        ]),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_TIMEOUT => 60,
         CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => false,
+        CURLOPT_SSL_VERIFYHOST => false
     ]);
 
-    $response  = curl_exec($ch);
-    $httpCode  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
     $curlErrno = curl_errno($ch);
     curl_close($ch);
 
     if ($curlError) {
         http_response_code(502);
+
         echo json_encode([
-            'error'      => 'PROXY_ERROR',
-            'message'    => $curlError,
+            'error' => 'PROXY_ERROR',
+            'message' => $curlError,
             'curl_errno' => $curlErrno,
-            'http_code'  => $httpCode,
+            'http_code' => $httpCode
         ]);
         exit;
     }
 
-    // Giải nén body nếu Lambda wrap trong field "body"
     $data = json_decode($response, true);
+
     if (isset($data['body'])) {
-        $inner = is_string($data['body']) ? json_decode($data['body'], true) : $data['body'];
-        if ($inner !== null) $data = $inner;
+        $inner = is_string($data['body'])
+            ? json_decode($data['body'], true)
+            : $data['body'];
+
+        if ($inner !== null) {
+            $data = $inner;
+        }
     }
 
-    http_response_code($httpCode >= 200 && $httpCode < 300 ? 200 : $httpCode);
+    http_response_code(
+        $httpCode >= 200 && $httpCode < 300 ? 200 : $httpCode
+    );
+
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
-// Statistics Controller routes
-elseif ($requestUri === "/api/statistics/revenue-by-year") {
-    $statictisController->getRevenueByYear();
-} elseif ($requestUri === "/api/statistics/top-customers") {
-    $statictisController->getTopCustomers();
 
-} elseif ($requestUri === "/api/statistics/orders-by-category") {
-    $statictisController->getOrdersByCategory();
-}
-// Book Controller routes
-elseif ($requestUri === "/api/products/filtered") {
-    $bookController->getFilteredBooks();
-} elseif ($requestUri === "/api/products/add") {
-    $bookController->createBook();
-} elseif ($requestUri === "/api/products/update") {
-    $bookController->updateBook();
-} elseif ($requestUri === "/api/products/delete") {
-    $bookController->deleteProduct();
-}
+$routes = [
+    '/admin/auth/login' => [$authController, 'login'],
+    '/auth/login' => [$authController, 'login'],
+    '/auth/register' => [$authController, 'register'],
+    '/admin/logout' => [$authController, 'logout'],
+    '/auth/logout' => [$authController, 'logout'],
+    '/logout' => [$authController, 'logout'],
+    '/auth/get-cart-cookie' => [$authController, 'getCartFromCookie'],
 
-// User Controller routes
-elseif ($requestUri === "/api/users/add") {
-    $userController->addUser();
-} elseif ($requestUri === "/api/users/toggle-status") {
-    $userController->toggleUserStatus();
-} elseif ($requestUri === "/api/users/update") {
-    $userController->updateUser();
-}
+    '/api/categories/add' => [$categoryController, 'addCategory'],
+    '/api/categories/update' => [$categoryController, 'updateCategory'],
+    '/api/categories/toggle-status' => [$categoryController, 'toggleStatus'],
 
-// Admin routes
-else if ($requestUri === "/admin/profile") {
-    $uid = $_SESSION['UserID'] ?? null;
-    if ($uid) {
-        header('Location: /admin/users/user-info?id=' . (int) $uid);
-    } else {
-        header('Location: /admin/login');
-    }
-    exit;
-} else if ($requestUri === "/admin/login") {
-    $adminController->login();
-} elseif ($requestUri === "/admin/dashboard") {
-    $adminController->dashboard();
-}
-// Admin products routes
-elseif ($requestUri === "/admin/products") {
-    $adminController->products();
-} elseif ($requestUri === "/admin/products/add") {
-    $adminController->addProduct();
-} elseif ($requestUri === "/admin/products/product-detail") {
-    $adminController->viewProduct();
-}
-// Admin categories routes
-elseif ($requestUri === "/admin/categories") {
-    $adminController->categories();
-} elseif ($requestUri === "/admin/categories/add") {
-    $adminController->addCategory();
-} elseif ($requestUri === "/admin/categories/category") {
-    $adminController->viewCategory();
-}
-// Admin orders routes
-elseif ($requestUri === "/admin/orders") {
-    $adminController->orders();
-} elseif ($requestUri === "/admin/orders/order-detail") {
-    $adminController->viewOrder();
-}
-// Admin users routes
-elseif ($requestUri === "/admin/users") {
-    $adminController->users();
-} elseif ($requestUri === "/admin/users/add") {
-    $adminController->addUser();
-} elseif ($requestUri === "/admin/users/user-info") {
-    $adminController->viewUser();
-}
-// Admin statistics routes
-elseif ($requestUri === "/admin/top-customers") {
-    $adminController->topCustomers();
-} elseif ($requestUri === "/admin/promos/promo") {
-    $adminController->viewPromo();
-} elseif (strpos($requestUri, "/admin") === 0) {
-    $adminController->notFound();
-}
+    '/api/orders/filtered' => [$orderController, 'getFilteredOrders'],
+    '/api/orders/recentOrders' => [$orderController, 'getRecentOrders'],
+    '/api/orders/cancel' => [$orderController, 'cancelOrder'],
+    '/process_checkout' => [$orderController, 'processCheckout'],
+    '/api/orders/update-status' => [$orderController, 'updateStatus'],
+    '/api/orders/update-details' => [$orderController, 'updateOrderDetails'],
 
-// Client Routes
-elseif ($requestUri === "/" || $requestUri === "/index") {
-    $clientController->index();
-} elseif (preg_match("/^\/shop/", $requestUri)) {
-    $clientController->shop();
-} elseif (preg_match("/^\/product-detail/", $requestUri)) {
-    $clientController->productDetail();
-} elseif ($requestUri === "/cart") {
-    $clientController->cart();
-} elseif ($requestUri === "/cart/checkout") {
-    $clientController->checkout();
-} elseif ($requestUri === "/my-account/order-history") {
-    $clientController->orderHistory();
-} elseif ($requestUri === "/my-account/order-history/order-detail") {
-    $clientController->orderDetail();
-} elseif ($requestUri === "/about-us") {
-    $clientController->aboutUs();
-} elseif ($requestUri === "/contact-us") {
-    $clientController->contactUs();
-} elseif ($requestUri === "/my-account") {
-    $clientController->myAccount();
-} elseif ($requestUri === "/my-account/update") {
-    $userController->updateUserInfo();
-} elseif ($requestUri === "/sync-cart" && $_SERVER["REQUEST_METHOD"] === "POST") {
+    '/api/reviews/submit' => [$reviewController, 'submit'],
+
+    '/admin/promos' => [$adminController, 'promos'],
+    '/admin/promos/update' => [$promoController, 'updatePromo'],
+    '/admin/promos/delete' => [$promoController, 'deletePromo'],
+    '/admin/promos/restore' => [$promoController, 'restorePromo'],
+    '/admin/promos/data' => [$promoController, 'getPromosData'],
+    '/api/promos/validate' => [$promoController, 'validatePromo'],
+
+    '/api/statistics/revenue-by-year' => [$statictisController, 'getRevenueByYear'],
+    '/api/statistics/top-customers' => [$statictisController, 'getTopCustomers'],
+    '/api/statistics/orders-by-category' => [$statictisController, 'getOrdersByCategory'],
+
+    '/api/products/delete' => [$bookController, 'deleteProduct'],
+
+    '/api/users/add' => [$userController, 'addUser'],
+    '/api/users/toggle-status' => [$userController, 'toggleUserStatus'],
+    '/api/users/update' => [$userController, 'updateUser'],
+
+    '/admin/login' => [$adminController, 'login'],
+    '/admin/dashboard' => [$adminController, 'dashboard'],
+    '/admin/products' => [$adminController, 'products'],
+    '/admin/products/add' => [$adminController, 'addProduct'],
+    '/admin/products/product-detail' => [$adminController, 'viewProduct'],
+    '/admin/categories' => [$adminController, 'categories'],
+    '/admin/categories/add' => [$adminController, 'addCategory'],
+    '/admin/categories/category' => [$adminController, 'viewCategory'],
+    '/admin/orders' => [$adminController, 'orders'],
+    '/admin/orders/order-detail' => [$adminController, 'viewOrder'],
+    '/admin/users' => [$adminController, 'users'],
+    '/admin/users/add' => [$adminController, 'addUser'],
+    '/admin/users/user-info' => [$adminController, 'viewUser'],
+    '/admin/top-customers' => [$adminController, 'topCustomers'],
+    '/admin/promos/promo' => [$adminController, 'viewPromo'],
+
+    '/' => [$clientController, 'index'],
+    '/index' => [$clientController, 'index'],
+    '/cart' => [$clientController, 'cart'],
+    '/cart/checkout' => [$clientController, 'checkout'],
+    '/my-account/order-history' => [$clientController, 'orderHistory'],
+    '/my-account/order-history/order-detail' => [$clientController, 'orderDetail'],
+    '/about-us' => [$clientController, 'aboutUs'],
+    '/contact-us' => [$clientController, 'contactUs'],
+    '/my-account' => [$clientController, 'myAccount'],
+    '/my-account/update' => [$userController, 'updateUserInfo']
+];
+
+if ($requestUri === '/sync-cart' && $requestMethod === 'POST') {
     $clientController->syncCart();
+    exit;
+}
+
+if (isset($routes[$requestUri])) {
+    call_user_func($routes[$requestUri]);
+    exit;
+}
+
+if (str_starts_with($requestUri, '/admin')) {
+    $adminController->notFound();
+} elseif (str_starts_with($requestUri, '/shop')) {
+    $clientController->shop();
 } else {
     $clientController->notFound();
 }

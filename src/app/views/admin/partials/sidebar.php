@@ -1,101 +1,75 @@
+<?php
+$sidebarGroups = [
+    [
+        'title' => 'THỐNG KÊ',
+        'icon' => 'fas fa-chart-line',
+        'items' => [
+            ['dashboard', '/admin/dashboard', 'fas fa-tachometer-alt', 'Tổng quan'],
+            ['top-customers', '/admin/top-customers', 'fas fa-crown', 'Top khách hàng']
+        ]
+    ],
+    [
+        'title' => 'QUẢN LÝ',
+        'icon' => 'fas fa-th-large',
+        'items' => [
+            ['products', '/admin/products', 'fas fa-book-open', 'Quản lý sản phẩm'],
+            ['authors', '/admin/authors', 'fas fa-pen-nib', 'Quản lý tác giả'],
+            ['publishers', '/admin/publishers', 'fas fa-building', 'Quản lý nhà xuất bản'],
+            ['categories', '/admin/categories', 'fas fa-layer-group', 'Quản lý thể loại'],
+            ['orders', '/admin/orders', 'fas fa-file-invoice-dollar', 'Quản lý đơn hàng'],
+            ['users', '/admin/users', 'fas fa-users', 'Quản lý người dùng'],
+            ['promos', '/admin/promos', 'fas fa-tag', 'Quản lý khuyến mãi']
+        ]
+    ]
+];
+?>
+
 <div class="col-md-3 col-lg-2 sidebar d-md-block">
     <div class="d-flex flex-column p-3 h-100">
-        <!-- Sidebar Header with Decorative Element -->
         <div class="sidebar-header d-flex justify-content-between align-items-center mb-4">
             <div class="d-flex align-items-center logo-container">
                 <div class="logo-wrapper">
-                    <img src="/img/logo.jpg" alt="RakiBookery Logo" class="img-fluid rounded-circle shadow-sm logo-img">
+                    <img src="/img/logo.jpg"
+                         alt="RakiBookery Logo"
+                         class="img-fluid rounded-circle shadow-sm logo-img">
                 </div>
-                <h5 class="ms-2 mb-0 text-white fw-bold logo-text">RakiBookery</h5>
+                <h5 class="ms-2 mb-0 text-white fw-bold logo-text">
+                    RakiBookery
+                </h5>
             </div>
         </div>
 
-        <!-- Stats Section -->
-        <div class="sidebar-section">
-            <h6 class="sidebar-heading d-flex justify-content-between align-items-center mb-2">
-                <span class="section-text"><i class="fas fa-chart-line me-2 opacity-50"></i>THỐNG KÊ</span>
-                <span class="heading-line"></span>
-            </h6>
-            <ul class="nav nav-pills flex-column mb-4">
-                <li class="nav-item mb-1">
-                    <a href="/admin/dashboard"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'dashboard' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fas fa-tachometer-alt menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Tổng quan</span>
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a href="/admin/top-customers"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'top-customers' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fas fa-crown menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Top khách hàng</span>
-                    </a>
-                </li>
-            </ul>
-        </div>
+        <?php foreach ($sidebarGroups as $group): ?>
+            <div class="sidebar-section">
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center mb-2">
+                    <span class="section-text">
+                        <i class="<?= $group['icon'] ?> me-2 opacity-50"></i>
+                        <?= $group['title'] ?>
+                    </span>
+                    <span class="heading-line"></span>
+                </h6>
 
-        <!-- Navigation Menu -->
-        <div class="sidebar-section">
-            <h6 class="sidebar-heading d-flex justify-content-between align-items-center mb-2">
-                <span class="section-text"><i class="fas fa-th-large me-2 opacity-50"></i>QUẢN LÝ</span>
-                <span class="heading-line"></span>
-            </h6>
-            <ul class="nav nav-pills flex-column mb-2">
-                <li class="nav-item mb-1">
-                    <a href="/admin/products"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'products' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fas fa-book-open menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Quản lý sản phẩm</span>
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a href="/admin/categories"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'categories' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fas fa-layer-group menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Quản lý thể loại</span>
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a href="/admin/orders"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'orders' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fas fa-file-invoice-dollar menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Quản lý đơn hàng</span>
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a href="/admin/users"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'users' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fas fa-users menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Quản lý người dùng</span>
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a href="/admin/promos"
-                        class="nav-link d-flex align-items-center <?= $active_menu === 'promos' ? 'active' : '' ?>">
-                        <span class="menu-icon-wrapper">
-                            <i class="fa-solid fa-tag menu-icon"></i>
-                        </span>
-                        <span class="nav-text">Quản lý khuyến mãi</span>
-                    </a>
-                </li>
-            </ul>
-        </div>
+                <ul class="nav nav-pills flex-column mb-4">
+                    <?php foreach ($group['items'] as $menu): ?>
+                        <li class="nav-item mb-1">
+                            <a href="<?= $menu[1] ?>"
+                               class="nav-link d-flex align-items-center <?= ($active_menu ?? '') === $menu[0] ? 'active' : '' ?>">
+                                <span class="menu-icon-wrapper">
+                                    <i class="<?= $menu[2] ?> menu-icon"></i>
+                                </span>
+                                <span class="nav-text"><?= $menu[3] ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endforeach; ?>
 
         <div class="mt-auto">
             <hr class="border-light opacity-10">
-            <a href="/admin/logout" id="logoutBtn" class="nav-link text-danger d-flex align-items-center">
+            <a href="/admin/logout"
+               id="logoutBtn"
+               class="nav-link text-danger d-flex align-items-center">
                 <span class="menu-icon-wrapper">
                     <i class="fas fa-sign-out-alt menu-icon"></i>
                 </span>
