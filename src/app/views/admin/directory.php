@@ -18,10 +18,15 @@ $profile = $directoryProfile;
             <?= $isList ? 'Quản lý' : ($profile ? 'Chi tiết' : 'Thêm') ?>
             <?= $label ?>
         </h1>
-        <a class="btn btn-primary"
-           href="<?= $isList ? $base . '/add' : $base ?>">
-            <?= $isList ? 'Thêm ' . $label : 'Danh sách' ?>
-        </a>
+        <?php if ($isList): ?>
+            <a class="btn btn-primary" href="<?= $base . '/add' ?>">
+                Thêm <?= $label ?>
+            </a>
+        <?php else: ?>
+            <a href="javascript:history.back()" class="btn btn-secondary">
+                <i class="fas fa-arrow-left mr-2"></i> Quay lại
+            </a>
+        <?php endif; ?>
     </div>
 
     <?php if ($isList): ?>
@@ -105,10 +110,7 @@ $profile = $directoryProfile;
     <?php else: ?>
         <div class="row g-4">
             <div class="col-lg-5">
-                <div class="card">
-                    <div class="card-header fw-bold">
-                        Thông tin <?= $label ?>
-                    </div>
+                <div class="card mb-4">
                     <div class="card-body">
                         <form id="directoryForm"
                               action="/api/directory/<?= $kind ?>/save">
@@ -128,18 +130,19 @@ $profile = $directoryProfile;
                                        class="form-control"
                                        required
                                        maxlength="255"
+                                       <?= $profile ? 'disabled' : '' ?>
                                        value="<?= $esc($profile['Name'] ?? '') ?>">
                             </div>
 
                             <div class="mb-3">
-                                <label for="directoryDescription"
-                                       class="form-label">
+                                <label for="directoryDescription" class="form-label">
                                     Giới thiệu
                                 </label>
                                 <textarea id="directoryDescription"
                                           name="Description"
                                           rows="7"
                                           maxlength="15000"
+                                          <?= $profile ? 'disabled' : '' ?>
                                           class="form-control"><?= $esc($profile['Description'] ?? '') ?></textarea>
                             </div>
 
@@ -149,6 +152,7 @@ $profile = $directoryProfile;
                                 </label>
                                 <select id="directoryState"
                                         name="Status"
+                                        <?= $profile ? 'disabled' : '' ?>
                                         class="form-select">
                                     <option value="1"
                                         <?= (int) ($profile['Status'] ?? 1) === 1 ? 'selected' : '' ?>>
@@ -168,59 +172,103 @@ $profile = $directoryProfile;
                                  class="alert alert-danger d-none"
                                  role="alert"></div>
 
-                            <button type="submit"
-                                    id="saveDirectory"
-                                    class="btn btn-primary">
-                                Lưu thông tin
-                            </button>
+                            <div class="d-flex justify-content-end">
+                                <?php if ($profile): ?>
+                                    <button type="button" class="btn btn-secondary me-2 d-none" id="cancelDirectory">
+                                        <i class="fas fa-times mr-2"></i> Hủy
+                                    </button>
+                                    <button type="submit" class="btn btn-primary d-none" id="saveDirectory">
+                                        <span class="spinner-border spinner-border-sm me-2 d-none" id="saveSpinner" role="status"></span>
+                                        <i class="fas fa-save mr-2" id="saveIcon"></i> Cập nhật
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="editDirectory">
+                                        <i class="fas fa-edit mr-2"></i> Chỉnh sửa
+                                    </button>
+                                    <?php if ((int) ($profile['Status'] ?? 1) === 1): ?>
+                                        <button type="button" class="btn btn-danger ms-2" id="toggleStatusBtn" data-status="1">
+                                            <i class="fas fa-eye-slash me-1"></i> Ẩn
+                                        </button>
+                                    <?php else: ?>
+                                        <button type="button" class="btn btn-success ms-2" id="toggleStatusBtn" data-status="0">
+                                            <i class="fas fa-eye me-1"></i> Hiện
+                                        </button>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <button type="submit" class="btn btn-primary" id="saveDirectory">
+                                        <span class="spinner-border spinner-border-sm me-2 d-none" id="saveSpinner" role="status"></span>
+                                        <i class="fas fa-save mr-2" id="saveIcon"></i> Lưu thông tin
+                                    </button>
+                                <?php endif; ?>
+                            </div>
                         </form>
                     </div>
                 </div>
             </div>
 
             <div class="col-lg-7">
-                <div class="card">
-                    <div class="card-header fw-bold">
-                        Sách của <?= $label ?>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-semibold">Sách của <?= $label ?></h5>
+                        <?php if ($profile): ?>
+                            <span class="badge bg-primary rounded-pill"><?= (int) $directoryBooks['total'] ?> sách</span>
+                        <?php endif; ?>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body p-0">
                         <?php if (!$profile): ?>
-                            <p class="text-muted">
+                            <div class="p-4 text-muted">
                                 Tạo hồ sơ trước, sau đó chọn tại form sách.
-                            </p>
-                        <?php else: ?>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Tên sách</th>
-                                            <th>Trạng thái</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($directoryBooks['items'] as $item): ?>
-                                            <tr>
-                                                <td><?= (int) $item['BookID'] ?></td>
-                                                <td><?= $esc($item['Name']) ?></td>
-                                                <td>
-                                                    <?= (int) $item['Status'] === 1 ? 'Hiển thị' : 'Ẩn' ?>
-                                                </td>
-                                                <td>
-                                                    <a class="btn btn-sm btn-outline-primary"
-                                                       href="/admin/products/product-detail?id=<?= (int) $item['BookID'] ?>">
-                                                        Xem sách
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
                             </div>
-
-                            <?php if (!$directoryBooks['items']): ?>
-                                <p class="text-muted">Chưa có sách liên kết.</p>
+                        <?php else: ?>
+                            <?php if ($directoryBooks['items']): ?>
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th width="8%">STT</th>
+                                                <th width="12%">Ảnh</th>
+                                                <th>Tên sách</th>
+                                                <th width="15%" class="text-end">Giá</th>
+                                                <th width="12%" class="text-center">Trạng thái</th>
+                                                <th width="8%" class="text-center"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($directoryBooks['items'] as $i => $item): ?>
+                                                <tr>
+                                                    <td><?= $i + 1 ?></td>
+                                                    <td>
+                                                        <img src="<?= s3_url($item['ImageURL'] ?? null) ?>"
+                                                             alt=""
+                                                             style="width:50px;height:65px;object-fit:cover;border-radius:4px;">
+                                                    </td>
+                                                    <td>
+                                                        <div class="fw-medium"><?= $esc($item['Name']) ?></div>
+                                                        <div class="text-secondary small"><?= $esc($item['Category'] ?? '') ?></div>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <?= number_format((float)($item['Price'] ?? 0), 0, ',', '.') ?> đ
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <?php if ((int) $item['Status'] === 1): ?>
+                                                            <span class="badge bg-success">Hiển thị</span>
+                                                        <?php else: ?>
+                                                            <span class="badge bg-secondary">Ẩn</span>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <a class="btn btn-sm btn-outline-primary"
+                                                           href="/admin/products/product-detail?id=<?= (int) $item['BookID'] ?>"
+                                                           title="Xem sách">
+                                                            <i class="fas fa-external-link-alt"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php else: ?>
+                                <div class="p-4 text-muted">Chưa có sách liên kết.</div>
                             <?php endif; ?>
 
                             <?php
@@ -228,7 +276,7 @@ $profile = $directoryProfile;
                             $paginationPage = $directoryPageNumber;
                             $paginationUrl = $base . '/detail';
                             $paginationParams = ['id' => (int) $profile['ID']];
-                            include __DIR__ . '/../shared/directory-pagination.php';
+                            include __DIR__ . '/../directory-pagination.php';
                             ?>
                         <?php endif; ?>
                     </div>
@@ -243,18 +291,62 @@ document.addEventListener('DOMContentLoaded', function () {
     const saveForm = document.getElementById('directoryForm');
 
     if (saveForm) {
+        const editBtn   = document.getElementById('editDirectory');
+        const cancelBtn = document.getElementById('cancelDirectory');
+        const saveBtn   = document.getElementById('saveDirectory');
+        const saveSpinner = document.getElementById('saveSpinner');
+        const saveIcon  = document.getElementById('saveIcon');
+        const error     = document.getElementById('saveError');
+        const isDetail  = !!editBtn; // trang chi tiết có nút Chỉnh sửa
+
+        const formFields = saveForm.querySelectorAll('input:not([type=hidden]), textarea, select');
+        const originalValues = {};
+        formFields.forEach(f => { originalValues[f.name] = f.value; });
+
+        if (isDetail) {
+            // Chỉnh sửa
+            editBtn.addEventListener('click', function () {
+                formFields.forEach(f => { f.disabled = false; });
+                saveBtn.classList.remove('d-none');
+                cancelBtn.classList.remove('d-none');
+                editBtn.classList.add('d-none');
+                const toggleBtn = document.getElementById('toggleStatusBtn');
+                if (toggleBtn) toggleBtn.classList.add('d-none');
+            });
+
+            // Hủy
+            cancelBtn.addEventListener('click', function () {
+                formFields.forEach(f => {
+                    if (originalValues[f.name] !== undefined) f.value = originalValues[f.name];
+                    f.disabled = true;
+                });
+                saveBtn.classList.add('d-none');
+                cancelBtn.classList.add('d-none');
+                editBtn.classList.remove('d-none');
+                const toggleBtn = document.getElementById('toggleStatusBtn');
+                if (toggleBtn) toggleBtn.classList.remove('d-none');
+                error.classList.add('d-none');
+            });
+        }
+
+        // Submit (thêm mới hoặc cập nhật)
         saveForm.addEventListener('submit', async function (event) {
             event.preventDefault();
             if (!saveForm.reportValidity()) return;
 
-            const button = document.getElementById('saveDirectory');
-            const error = document.getElementById('saveError');
-
-            button.disabled = true;
+            saveBtn.disabled = true;
+            saveSpinner.classList.remove('d-none');
+            if (saveIcon) saveIcon.classList.add('d-none');
             error.classList.add('d-none');
 
             try {
                 const data = new FormData(saveForm);
+                // Đọc lại các field bị disabled (không submit tự động)
+                formFields.forEach(f => {
+                    if (f.disabled && f.name && !data.has(f.name)) {
+                        data.set(f.name, f.value);
+                    }
+                });
                 data.set('Name', String(data.get('Name') || '').trim());
 
                 const response = await fetch(saveForm.action, {
@@ -269,14 +361,77 @@ document.addEventListener('DOMContentLoaded', function () {
                     throw new Error(result.message || 'Chưa lưu được dữ liệu.');
                 }
 
-                window.location.assign(result.redirect);
+                if (isDetail) {
+                    showSuccess('Thành công', result.message || 'Đã cập nhật thành công.');
+                    formFields.forEach(f => {
+                        originalValues[f.name] = f.value;
+                        f.disabled = true;
+                    });
+                    saveBtn.classList.add('d-none');
+                    cancelBtn.classList.add('d-none');
+                    editBtn.classList.remove('d-none');
+                    const toggleBtn = document.getElementById('toggleStatusBtn');
+                    if (toggleBtn) toggleBtn.classList.remove('d-none');
+                } else {
+                    window.location.assign(result.redirect);
+                }
             } catch (failure) {
                 error.textContent = failure.message;
                 error.classList.remove('d-none');
             } finally {
-                button.disabled = false;
+                saveBtn.disabled = false;
+                saveSpinner.classList.add('d-none');
+                if (saveIcon) saveIcon.classList.remove('d-none');
             }
         });
+
+        // Ẩn / Hiện
+        const toggleBtn = document.getElementById('toggleStatusBtn');
+        if (toggleBtn) {
+            const profileId   = <?= $profile ? (int) $profile['ID'] : 0 ?>;
+            const profileName = <?= $profile ? json_encode($profile['Name'], JSON_UNESCAPED_UNICODE) : '""' ?>;
+            const kindLabel   = <?= json_encode($label, JSON_UNESCAPED_UNICODE) ?>;
+
+            toggleBtn.addEventListener('click', function () {
+                const current = parseInt(this.dataset.status);
+                const action  = current === 1 ? 'ẩn' : 'hiển thị lại';
+                showConfirmation(
+                    'Xác nhận ' + action + ' ' + kindLabel,
+                    'Bạn có chắc chắn muốn ' + action + ' <strong>' + profileName + '</strong>?',
+                    function () {
+                        const loading = Swal.fire({
+                            title: 'Đang xử lý...', allowOutsideClick: false,
+                            showConfirmButton: false, didOpen: () => Swal.showLoading()
+                        });
+                        fetch('/api/directory/<?= $kind ?>/save', {
+                            method: 'POST',
+                            body: (() => {
+                                const fd = new FormData();
+                                fd.set('id', profileId);
+                                fd.set('csrf_token', document.querySelector('[name=csrf_token]').value);
+                                fd.set('Name', profileName);
+                                fd.set('Description', document.getElementById('directoryDescription').value);
+                                fd.set('Status', current === 1 ? '0' : '1');
+                                return fd;
+                            })(),
+                            credentials: 'same-origin'
+                        })
+                        .then(r => r.json())
+                        .then(data => {
+                            loading.close();
+                            if (data.success) {
+                                Swal.fire({ title: 'Thành công', text: data.message, icon: 'success',
+                                    confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                                    .then(() => window.location.reload());
+                            } else {
+                                showError('Lỗi', data.message);
+                            }
+                        })
+                        .catch(() => { loading.close(); showError('Lỗi', 'Đã xảy ra lỗi, vui lòng thử lại.'); });
+                    }
+                );
+            });
+        }
 
         return;
     }

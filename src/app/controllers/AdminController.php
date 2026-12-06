@@ -1,6 +1,7 @@
 <?php
 require_once ROOT_PATH . '/app/models/Category.php';
 require_once ROOT_PATH . '/app/models/Book.php';
+require_once ROOT_PATH . '/app/models/BookDirectory.php';
 require_once ROOT_PATH . '/app/models/MockBookData.php';
 require_once ROOT_PATH . '/app/models/User.php';
 require_once ROOT_PATH . '/app/models/Order.php';
@@ -147,9 +148,15 @@ class AdminController extends BaseController
         $this->data['categories'] =
             $this->categoryModel->getAllActive();
 
-        // THÊM MỚI: Lấy danh sách CategoryID bổ sung để pre-check checkbox trong form
+        // Lấy danh sách CategoryID bổ sung để pre-check checkbox trong form
         $extraCategories = $this->bookModel->getExtraCategories($id);
         $this->data['extraCategoryIds'] = array_column($extraCategories, 'CategoryID');
+
+        // Lấy danh sách tác giả và NXB để hiển thị select
+        $directory = new BookDirectory();
+        $this->data['authorChoices']    = $directory->choices('authors', $id);
+        $this->data['publisherChoices'] = $directory->choices('publishers', $id);
+        $this->data['bookSelection']    = $directory->selection($id);
 
         $this->renderView(
             'edit-product',

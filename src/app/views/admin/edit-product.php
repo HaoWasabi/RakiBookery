@@ -45,18 +45,19 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const form = document.getElementById('product-form');
-        const editBtn = document.getElementById('edit-btn');
-        const cancelBtn = document.getElementById('cancel-btn');
-        const saveBtn = document.getElementById('save-btn');
+        const form        = document.getElementById('product-form');
+        const editBtn     = document.getElementById('edit-btn');
+        const cancelBtn   = document.getElementById('cancel-btn');
+        const saveBtn     = document.getElementById('save-btn');
         const loadingSpinner = document.getElementById('loading-spinner');
-        const saveIcon = document.getElementById('save-icon');
+        const saveIcon    = document.getElementById('save-icon');
 
-        // Lấy formFields KHÔNG bao gồm các select thể loại phụ động
-        // (sẽ được xử lý riêng khi submit)
-        const formFields = form.querySelectorAll('input, textarea, select:not(.extra-category-select)');
+        // formFields: tất cả input/textarea/select NGOẠI TRỪ các select động
+        const formFields = form.querySelectorAll(
+            'input, textarea, select:not(.extra-category-select):not(.author-select):not(#publisher_select)'
+        );
 
-        // Store original values to check for changes
+        // Lưu giá trị gốc
         const originalValues = {};
         formFields.forEach(field => {
             if (field.name && field.name !== 'BookID') {
@@ -64,82 +65,106 @@
             }
         });
 
-        // Initially disable all form fields (trừ select thể loại phụ — xử lý riêng)
-        formFields.forEach(field => {
-            if (field.name !== 'BookID') {
-                field.disabled = true;
+        // --- Hàm toggle author/publisher display <-> edit ---
+        function showAuthorEdit(show) {
+            const display = document.getElementById('author-display');
+            const edit    = document.getElementById('author-edit');
+            if (!display || !edit) return;
+            if (show) {
+                display.classList.add('d-none');
+                edit.classList.remove('d-none');
+                // enable tất cả select author
+                edit.querySelectorAll('select').forEach(s => s.disabled = false);
+                const addBtn = document.getElementById('add-author-btn');
+                if (addBtn) addBtn.disabled = false;
+            } else {
+                display.classList.remove('d-none');
+                edit.classList.add('d-none');
+                // disable tất cả select author
+                edit.querySelectorAll('select').forEach(s => s.disabled = true);
+                const addBtn = document.getElementById('add-author-btn');
+                if (addBtn) addBtn.disabled = true;
             }
-        });
+        }
 
-        // Disable cả các select thể loại phụ ban đầu
-        form.querySelectorAll('.extra-category-select').forEach(sel => {
-            sel.disabled = true;
+        function showPublisherEdit(show) {
+            const display = document.getElementById('publisher-display');
+            const edit    = document.getElementById('publisher-edit');
+            if (!display || !edit) return;
+            if (show) {
+                display.classList.add('d-none');
+                edit.classList.remove('d-none');
+                const sel = edit.querySelector('select');
+                if (sel) sel.disabled = false;
+            } else {
+                display.classList.remove('d-none');
+                edit.classList.add('d-none');
+                const sel = edit.querySelector('select');
+                if (sel) sel.disabled = true;
+            }
+        }
+
+        // Ban đầu: disabled tất cả field + ẩn select author/publisher
+        formFields.forEach(field => {
+            if (field.name !== 'BookID') field.disabled = true;
         });
-        // Disable nút thêm/xóa thể loại phụ ban đầu
+        form.querySelectorAll('.extra-category-select').forEach(s => s.disabled = true);
         const addExtraCatBtn = document.getElementById('add-extra-cat-btn');
         if (addExtraCatBtn) addExtraCatBtn.disabled = true;
+        showAuthorEdit(false);
+        showPublisherEdit(false);
 
-        // Edit button click handler
+        // --- Chỉnh sửa ---
         editBtn.addEventListener('click', function () {
             formFields.forEach(field => {
-                if (field.name !== 'BookID') {
-                    field.disabled = false;
-                }
+                if (field.name !== 'BookID') field.disabled = false;
             });
-            // Enable select thể loại phụ và nút thêm
-            form.querySelectorAll('.extra-category-select').forEach(sel => {
-                sel.disabled = false;
-            });
+            form.querySelectorAll('.extra-category-select').forEach(s => s.disabled = false);
             if (addExtraCatBtn) addExtraCatBtn.disabled = false;
+            showAuthorEdit(true);
+            showPublisherEdit(true);
 
             saveBtn.style.display = 'block';
             cancelBtn.style.display = 'block';
             editBtn.style.display = 'none';
         });
 
-        // Cancel button click handler
+        // --- Hủy ---
         cancelBtn.addEventListener('click', function () {
             document.getElementById('image').value = '';
             restorePreviewState(getInitialPreviewState('<?= $book['ImageURL'] ?>'));
 
             formFields.forEach(field => {
-                if (originalValues[field.name]) {
-                    field.value = originalValues[field.name];
-                }
-                if (field.name !== 'BookID') {
-                    field.disabled = true;
-                }
+                if (originalValues[field.name] !== undefined) field.value = originalValues[field.name];
+                if (field.name !== 'BookID') field.disabled = true;
                 field.classList.remove('is-invalid');
             });
-            form.querySelectorAll('.extra-category-select').forEach(sel => {
-                sel.disabled = true;
-            });
+            form.querySelectorAll('.extra-category-select').forEach(s => s.disabled = true);
             if (addExtraCatBtn) addExtraCatBtn.disabled = true;
+            showAuthorEdit(false);
+            showPublisherEdit(false);
 
             saveBtn.style.display = 'none';
             cancelBtn.style.display = 'none';
             editBtn.style.display = 'block';
         });
 
+        // --- Submit ---
         form.addEventListener('submit', function (e) {
             e.preventDefault();
 
             document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
             document.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
 
+            // Validate required fields (chỉ những field visible + enabled)
             let isValid = true;
-
-            const requiredFields = form.querySelectorAll('[required]');
-            requiredFields.forEach(field => {
-                if (!field.value.trim()) {
+            form.querySelectorAll('[required]').forEach(field => {
+                if (!field.disabled && !field.closest('.d-none') && !field.value.trim()) {
                     showInvalidFeedback(field, 'Trường này không được để trống');
                     isValid = false;
                 }
             });
-
-            if (!isValid) {
-                return;
-            }
+            if (!isValid) return;
 
             showConfirmation('Xác nhận thay đổi', 'Bạn có chắc chắn muốn lưu thay đổi cho sản phẩm này không?', function () {
                 saveBtn.disabled = true;
@@ -148,7 +173,7 @@
 
                 const formData = new FormData();
 
-                // Append tất cả field thường (đã include disabled)
+                // Append các field thường
                 formFields.forEach(field => {
                     if (!field.name) return;
                     if (field.type === 'checkbox') {
@@ -166,74 +191,78 @@
                     formData.append(field.name, field.value);
                 });
 
-                // Append các select thể loại phụ — đọc trực tiếp từ DOM (không qua formFields)
-                // Chỉ append những dòng có giá trị (khác rỗng)
-                form.querySelectorAll('.extra-category-select').forEach(function (sel) {
-                    if (sel.value && sel.value !== '') {
-                        formData.append('ExtraCategoryIDs[]', sel.value);
-                    }
+                // Append thể loại phụ
+                form.querySelectorAll('.extra-category-select').forEach(sel => {
+                    if (sel.value) formData.append('ExtraCategoryIDs[]', sel.value);
                 });
 
-                // Handle file input separately
+                // Append AuthorIDs[] từ author-edit
+                const authorEdit = document.getElementById('author-edit');
+                if (authorEdit) {
+                    authorEdit.querySelectorAll('select.author-select').forEach(sel => {
+                        if (sel.value) formData.append('AuthorIDs[]', sel.value);
+                    });
+                }
+
+                // Append PublisherID từ publisher-edit
+                const publisherEdit = document.getElementById('publisher-edit');
+                if (publisherEdit) {
+                    const pubSel = publisherEdit.querySelector('select');
+                    if (pubSel && pubSel.value) formData.append('PublisherID', pubSel.value);
+                }
+
+                // Ảnh
                 const imageInput = document.getElementById('image');
                 if (imageInput.files.length > 0) {
                     formData.append('image', imageInput.files[0]);
                 } else {
                     const imageUrl = document.querySelector('input[name="ImageURL"]');
-                    if (imageUrl && imageUrl.value) {
-                        formData.append('ImageURL', imageUrl.value);
-                    }
+                    if (imageUrl && imageUrl.value) formData.append('ImageURL', imageUrl.value);
                 }
 
                 fetch('/api/products/update', {
                     method: 'POST',
                     body: formData
                 })
-                    .then(response => response.json())
-                    .then(data => {
-                        saveBtn.disabled = false;
-                        loadingSpinner.classList.add('d-none');
-                        saveIcon.classList.remove('d-none');
+                .then(r => r.json())
+                .then(data => {
+                    saveBtn.disabled = false;
+                    loadingSpinner.classList.add('d-none');
+                    saveIcon.classList.remove('d-none');
 
-                        if (data.success) {
-                            showSuccess('Thành công', data.message);
+                    if (data.success) {
+                        showSuccess('Thành công', data.message);
 
-                            formFields.forEach(field => {
-                                if (field.name && field.name !== 'BookID') {
-                                    originalValues[field.name] = field.value;
-                                }
-                            });
-                            formFields.forEach(field => {
-                                if (field.name !== 'BookID') {
-                                    field.disabled = true;
-                                }
-                            });
-                            form.querySelectorAll('.extra-category-select').forEach(sel => {
-                                sel.disabled = true;
-                            });
-                            if (addExtraCatBtn) addExtraCatBtn.disabled = true;
+                        formFields.forEach(field => {
+                            if (field.name && field.name !== 'BookID') {
+                                originalValues[field.name] = field.value;
+                                field.disabled = true;
+                            }
+                        });
+                        form.querySelectorAll('.extra-category-select').forEach(s => s.disabled = true);
+                        if (addExtraCatBtn) addExtraCatBtn.disabled = true;
+                        showAuthorEdit(false);
+                        showPublisherEdit(false);
 
-                            saveBtn.style.display = 'none';
-                            cancelBtn.style.display = 'none';
-                            editBtn.style.display = 'block';
-                        } else {
-                            showError('Lỗi', data.message);
-                        }
-                    })
-                    .catch(error => {
-                        saveBtn.disabled = false;
-                        loadingSpinner.classList.add('d-none');
-                        saveIcon.classList.remove('d-none');
-
-                        showError('Lỗi', 'Đã xảy ra lỗi, vui lòng thử lại sau.');
-                        console.error('Error:', error);
-                    });
+                        saveBtn.style.display = 'none';
+                        cancelBtn.style.display = 'none';
+                        editBtn.style.display = 'block';
+                    } else {
+                        showError('Lỗi', data.message);
+                    }
+                })
+                .catch(() => {
+                    saveBtn.disabled = false;
+                    loadingSpinner.classList.add('d-none');
+                    saveIcon.classList.remove('d-none');
+                    showError('Lỗi', 'Đã xảy ra lỗi, vui lòng thử lại sau.');
+                });
             });
         });
     });
 
     // ── Xóa/Ẩn và Hiện sản phẩm ──────────────────────────────────
-    const bookId = <?= intval($book['BookID']) ?>;
+    const bookId   = <?= intval($book['BookID']) ?>;
     const bookName = <?= json_encode($book['Name']) ?>;
 
     function callProductAction(action, confirmTitle, confirmMsg, successMsg) {
@@ -252,7 +281,8 @@
             .then(data => {
                 loadingSwal.close();
                 if (data.success) {
-                    Swal.fire({ title: 'Thành công', text: successMsg, icon: 'success', confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
+                    Swal.fire({ title: 'Thành công', text: successMsg, icon: 'success',
+                        confirmButtonText: 'OK', confirmButtonColor: '#3085d6' })
                         .then(() => window.location.reload());
                 } else {
                     showError('Lỗi', data.message);
