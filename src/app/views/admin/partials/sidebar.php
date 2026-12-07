@@ -26,7 +26,7 @@ $sidebarGroups = [
 
 <div class="col-md-3 col-lg-2 sidebar d-md-block">
     <div class="d-flex flex-column p-3 h-100">
-        <div class="sidebar-header d-flex justify-content-between align-items-center mb-4">
+        <div class="sidebar-header d-flex justify-content-between align-items-center mb-2">
             <div class="d-flex align-items-center logo-container">
                 <div class="logo-wrapper">
                     <img src="/img/logo.jpg"
@@ -49,10 +49,12 @@ $sidebarGroups = [
                     <span class="heading-line"></span>
                 </h6>
 
-                <ul class="nav nav-pills flex-column mb-4">
+                <ul class="nav nav-pills flex-column mb-2">
                     <?php foreach ($group['items'] as $menu): ?>
                         <li class="nav-item mb-1">
                             <a href="<?= $menu[1] ?>"
+                               aria-label="<?= htmlspecialchars($menu[3], ENT_QUOTES, 'UTF-8') ?>"
+                               title="<?= htmlspecialchars($menu[3], ENT_QUOTES, 'UTF-8') ?>"
                                class="nav-link d-flex align-items-center <?= ($active_menu ?? '') === $menu[0] ? 'active' : '' ?>">
                                 <span class="menu-icon-wrapper">
                                     <i class="<?= $menu[2] ?> menu-icon"></i>
@@ -65,17 +67,6 @@ $sidebarGroups = [
             </div>
         <?php endforeach; ?>
 
-        <div class="mt-auto">
-            <hr class="border-light opacity-10">
-            <a href="/admin/logout"
-               id="logoutBtn"
-               class="nav-link text-danger d-flex align-items-center">
-                <span class="menu-icon-wrapper">
-                    <i class="fas fa-sign-out-alt menu-icon"></i>
-                </span>
-                <span class="nav-text">Đăng xuất</span>
-            </a>
-        </div>
     </div>
 </div>
 

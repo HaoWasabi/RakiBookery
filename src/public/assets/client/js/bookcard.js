@@ -9,21 +9,6 @@ const escapeHTML = value => String(value ?? '').replace(
     }[char])
 );
 
-const profileLink = (profile, kind) => {
-    const label = escapeHTML(profile.Name);
-    const id = Number(profile.ID);
-
-    if (
-        Number(profile.Status) !== 1
-        || !Number.isInteger(id)
-        || id <= 0
-    ) {
-        return label;
-    }
-
-    return `<a href="/${kind}/detail?id=${id}">${label}</a>`;
-};
-
 export const createBookCard = book => {
     const metadata = globalThis.rakiDirectory?.[
         String(book.BookID)
@@ -37,13 +22,11 @@ export const createBookCard = book => {
         ?? metadata.PublisherProfile;
 
     const authorHTML = Array.isArray(authors) && authors.length
-        ? authors.map(
-            author => profileLink(author, 'authors')
-        ).join(', ')
+        ? authors.map(author => escapeHTML(author.Name)).join(', ')
         : escapeHTML(book.Author);
 
     const publisherHTML = publisher
-        ? profileLink(publisher, 'publishers')
+        ? escapeHTML(publisher.Name)
         : escapeHTML(book.Publisher);
 
     const id = escapeHTML(book.BookID);
@@ -100,15 +83,12 @@ export const createBookCard = book => {
                     </h3>
 
                     <p class="book-category">
-                        <a
-                            href="/shop?category=${encodeURIComponent(book.Category ?? '')}"
-                            class="category-link"
-                        >${escapeHTML(book.Category)}</a>
+                        ${escapeHTML(book.Category)}
                     </p>
 
-                    <p class="book-author">${authorHTML}</p>
+                    <p class="book-author">Tác giả: ${authorHTML}</p>
 
-                    <p class="book-publisher">${publisherHTML}</p>
+                    <p class="book-publisher"> NXB: ${publisherHTML}</p>
 
                     <p class="book-price">
                         ${

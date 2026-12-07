@@ -178,7 +178,7 @@
                     </button>
                     <?php if (($promo['Status'] ?? 1) == 1): ?>
                         <button type="button" class="btn btn-danger ms-2" id="delete-promo-btn">
-                            <i class="fas fa-eye-slash me-1"></i> Ẩn
+                            <i class="fas fa-trash me-1"></i> Ẩn
                         </button>
                     <?php else: ?>
                         <button type="button" class="btn btn-success ms-2" id="restore-promo-btn">

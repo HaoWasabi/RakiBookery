@@ -44,7 +44,7 @@
                                                 data-id="<?= $category['CategoryID'] ?>"
                                                 data-name="<?= htmlspecialchars($category['Name'], ENT_QUOTES) ?>"
                                                 data-status="1">
-                                                <i class="fas fa-eye-slash"></i> Ẩn
+                                                <i class="fas fa-trash"></i> Ẩn
                                             </button>
                                         <?php else: ?>
                                             <button type="button"

@@ -342,6 +342,7 @@ $routes = [
     '/my-account/order-history/order-detail' => [$clientController, 'orderDetail'],
     '/about-us' => [$clientController, 'aboutUs'],
     '/contact-us' => [$clientController, 'contactUs'],
+    '/api/contact' => [$clientController, 'submitContactMessage'],
     '/my-account' => [$clientController, 'myAccount'],
     '/my-account/promos' => [$clientController, 'myPromos'],
     '/my-account/update' => [$userController, 'updateUserInfo']

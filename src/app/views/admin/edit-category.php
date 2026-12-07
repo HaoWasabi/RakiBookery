@@ -31,7 +31,7 @@
                     </button>
                     <?php if (($category['Status'] ?? 1) == 1): ?>
                         <button type="button" class="btn btn-danger ms-2" id="toggle-status-btn" data-status="1">
-                            <i class="fas fa-eye-slash me-1"></i> Ẩn
+                            <i class="fas fa-trash me-1"></i> Ẩn
                         </button>
                     <?php else: ?>
                         <button type="button" class="btn btn-success ms-2" id="toggle-status-btn" data-status="0">

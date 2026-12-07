@@ -152,7 +152,7 @@
 
                     const actionBtn = promo.Status == 1
                         ? `<button type="button" class="btn btn-sm btn-danger fw-bold ms-1 delete-btn">
-                               <i class="fas fa-eye-slash"></i> Ẩn
+                               <i class="fas fa-trash"></i> Ẩn
                            </button>`
                         : `<button type="button" class="btn btn-sm btn-success fw-bold ms-1 restore-btn">
                                <i class="fas fa-eye"></i> Hiện

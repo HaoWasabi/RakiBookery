@@ -1,0 +1,5 @@
+ALTER TABLE author
+    ADD COLUMN AvatarURL VARCHAR(2048) NULL AFTER Description;
+
+ALTER TABLE publisher
+    ADD COLUMN LogoURL VARCHAR(2048) NULL AFTER Description;

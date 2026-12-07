@@ -107,23 +107,153 @@
 
     <section class="book-publication-details mb-5">
         <h4 class="mb-3">Tác giả và nhà xuất bản</h4>
-        <div class="row g-3">
-            <div class="col-md-6">
-                <div class="h-100 rounded border bg-light p-3">
-                    <div class="small text-muted">Tác giả</div>
-                    <div class="fw-semibold mt-1">
-                        <?= !empty($book['Author']) ? $book['Author'] : 'Chưa cập nhật' ?>
-                    </div>
+        <div class="d-flex flex-column gap-3">
+            <section class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Tác giả</h5>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="h-100 rounded border bg-light p-3">
-                    <div class="small text-muted">Nhà xuất bản</div>
-                    <div class="fw-semibold mt-1">
-                        <?= !empty($book['Publisher']) ? $book['Publisher'] : 'Chưa cập nhật' ?>
-                    </div>
+                <div class="card-body">
+                    <?php if (!empty($book['Authors'])): ?>
+                        <ul class="list-group list-group-flush">
+                            <?php foreach ($book['Authors'] as $author): ?>
+                                <li class="list-group-item px-0">
+                                    <div class="d-flex align-items-start gap-3">
+                                        <?php if (!empty($author['AvatarURL'])): ?>
+                                            <img src="<?= htmlspecialchars(s3_url($author['AvatarURL']), ENT_QUOTES, 'UTF-8') ?>"
+                                                 alt="Ảnh đại diện <?= htmlspecialchars($author['Name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                 class="rounded-circle border directory-profile-image"
+                                                 loading="lazy">
+                                        <?php else: ?>
+                                            <div class="rounded-circle border bg-light text-secondary d-flex align-items-center justify-content-center directory-profile-image"
+                                                 aria-hidden="true">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                <span class="fw-semibold">
+                                                    <?= htmlspecialchars($author['Name'], ENT_QUOTES, 'UTF-8') ?>
+                                                </span>
+                                                <?php if ((int) ($author['Status'] ?? 0) === 1): ?>
+                                                    <a href="/authors/detail?id=<?= (int) $author['ID'] ?>"
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-external-link-alt me-1" aria-hidden="true"></i>
+                                                        Xem tác giả
+                                                    </a>
+                                                <?php else: ?>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-secondary"
+                                                            disabled>
+                                                        Hồ sơ chưa công khai
+                                                    </button>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="text-secondary small mt-2">
+                                                <?= !empty($author['Description'])
+                                                    ? nl2br(htmlspecialchars($author['Description'], ENT_QUOTES, 'UTF-8'))
+                                                    : 'Chưa có thông tin giới thiệu.' ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="rounded-circle border bg-light text-secondary d-flex align-items-center justify-content-center directory-profile-image"
+                                 aria-hidden="true">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <span class="fw-semibold">
+                                        <?= !empty($book['Author']) ? $book['Author'] : 'Chưa cập nhật' ?>
+                                    </span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary"
+                                            disabled>
+                                        Chưa có hồ sơ
+                                    </button>
+                                </div>
+                                <div class="text-secondary small mt-2">
+                                    Chưa có thông tin giới thiệu.
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
-            </div>
+            </section>
+
+            <section class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Nhà xuất bản</h5>
+                </div>
+                <div class="card-body">
+                    <?php if (!empty($book['PublisherProfile'])): ?>
+                        <?php $publisher = $book['PublisherProfile']; ?>
+                        <div class="d-flex align-items-start gap-3">
+                            <?php if (!empty($publisher['LogoURL'])): ?>
+                                <img src="<?= htmlspecialchars(s3_url($publisher['LogoURL']), ENT_QUOTES, 'UTF-8') ?>"
+                                     alt="Logo <?= htmlspecialchars($publisher['Name'], ENT_QUOTES, 'UTF-8') ?>"
+                                     class="rounded border directory-profile-image"
+                                     loading="lazy">
+                            <?php else: ?>
+                                <div class="rounded border bg-light text-secondary d-flex align-items-center justify-content-center directory-profile-image"
+                                     aria-hidden="true">
+                                    <i class="fas fa-building"></i>
+                                </div>
+                            <?php endif; ?>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <span class="fw-semibold">
+                                        <?= htmlspecialchars($publisher['Name'], ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
+                                    <?php if ((int) ($publisher['Status'] ?? 0) === 1): ?>
+                                        <a href="/publishers/detail?id=<?= (int) $publisher['ID'] ?>"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-external-link-alt me-1" aria-hidden="true"></i>
+                                            Xem nhà xuất bản
+                                        </a>
+                                    <?php else: ?>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                disabled>
+                                            Hồ sơ chưa công khai
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="text-secondary small mt-2">
+                                    <?= !empty($publisher['Description'])
+                                        ? nl2br(htmlspecialchars($publisher['Description'], ENT_QUOTES, 'UTF-8'))
+                                        : 'Chưa có thông tin giới thiệu.' ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="rounded border bg-light text-secondary d-flex align-items-center justify-content-center directory-profile-image"
+                                 aria-hidden="true">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <span class="fw-semibold">
+                                        <?= !empty($book['Publisher']) ? $book['Publisher'] : 'Chưa cập nhật' ?>
+                                    </span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary"
+                                            disabled>
+                                        Chưa có hồ sơ
+                                    </button>
+                                </div>
+                                <div class="text-secondary small mt-2">
+                                    Chưa có thông tin giới thiệu.
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </section>
         </div>
     </section>
 
@@ -131,27 +261,27 @@
     <div class="book-tabs mb-5">
         <ul class="nav nav-tabs" id="productTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description"
-                    type="button" role="tab" aria-controls="description" aria-selected="true">
+                <button class="nav-link" id="description-tab" data-bs-toggle="tab" data-bs-target="#description"
+                    type="button" role="tab" aria-controls="description" aria-selected="false">
                     Mô tả sản phẩm
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button"
-                    role="tab" aria-controls="details" aria-selected="false">
+                <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button"
+                    role="tab" aria-controls="details" aria-selected="true">
                     Thông tin chi tiết
                 </button>
             </li>
         </ul>
         <div class="tab-content p-4 border border-top-0 rounded-bottom" id="productTabContent">
-            <div class="tab-pane fade show active" id="description" role="tabpanel" aria-labelledby="description-tab">
+            <div class="tab-pane fade" id="description" role="tabpanel" aria-labelledby="description-tab">
                 <?php if (isset($book['Description']) && $book['Description']): ?>
                     <p><?= $book['Description'] ?></p>
                 <?php else: ?>
                     <p>Chưa có mô tả về cuốn sách này.</p>
                 <?php endif; ?>
             </div>
-            <div class="tab-pane fade" id="details" role="tabpanel" aria-labelledby="details-tab">
+            <div class="tab-pane fade show active" id="details" role="tabpanel" aria-labelledby="details-tab">
                 <div class="row">
                     <div class="col-md-6">
                         <table class="table">
@@ -230,9 +360,21 @@
     } from '/assets/client/js/util.js';
 
     document.addEventListener('DOMContentLoaded', () => {
+        const detailsTab = document.getElementById('details-tab');
+        if (detailsTab && window.bootstrap && window.bootstrap.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(detailsTab).show();
+        }
+
         // const productId = < ?= $book['BookID'] ?>;
         // const book = allBooks.find(b => b.BookID == productId);
-        const book = <?= json_encode($book) ?>;
+        const book = <?= json_encode(
+            $book,
+            JSON_HEX_TAG
+                | JSON_HEX_APOS
+                | JSON_HEX_QUOT
+                | JSON_HEX_AMP
+                | JSON_INVALID_UTF8_SUBSTITUTE
+        ) ?>;
         const maxStock = <?= isset($book['Stock']) ? $book['Stock'] : 0 ?>;
 
         // Quantity controls
@@ -311,6 +453,21 @@
 
 <style>
     /* Product Detail Page Styles */
+    .directory-profile-image {
+        width: 56px;
+        height: 56px;
+        flex: 0 0 56px;
+    }
+
+    .directory-inline-image {
+        width: 28px;
+        height: 28px;
+        margin-right: 0.35rem;
+        border-radius: 50%;
+        object-fit: cover;
+        vertical-align: middle;
+    }
+
     .book-title {
         font-size: 2rem;
         color: #333;
