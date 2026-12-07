@@ -1,12 +1,4 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // Set data-title attributes for tooltip functionality
-    document.querySelectorAll('.sidebar .nav-item').forEach(item => {
-        const navText = item.querySelector('.nav-text');
-        if (navText) {
-            item.setAttribute('data-title', navText.textContent.trim());
-        }
-    });
-
     // Sidebar toggle functionality
     const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
     const sidebar = document.querySelector('.sidebar');
