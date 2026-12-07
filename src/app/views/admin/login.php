@@ -65,9 +65,9 @@
                     </div>
                 </form>
 
-                <!--        <div class="back-to-website">
+                <div class="back-to-website">
                     <a href="/"><i class="fas fa-arrow-left me-1"></i> Quay lại trang chủ</a>
-                </div> -->
+                </div>
             </div>
         </div>
 
