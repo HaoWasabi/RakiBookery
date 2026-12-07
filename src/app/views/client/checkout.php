@@ -1165,7 +1165,12 @@
 
             let requiredFields;
             if (isUsingNewAddress) {
-                requiredFields = document.querySelectorAll('#newAddressSection [required]');
+                // Không dựa vào thuộc tính `required` (bị gỡ khi tải trang): kiểm tra trực tiếp các ô địa chỉ.
+                const newAddressIds = ['new_house_group', 'new_address', 'new_city', 'new_ward'];
+                if (getCheckoutAddressLevel() === '3_level') newAddressIds.push('new_district');
+                requiredFields = newAddressIds
+                    .map(id => document.getElementById(id))
+                    .filter(Boolean);
             } else {
                 requiredFields = document.querySelectorAll('#checkoutForm [required]:not([id^="new_"])');
             }

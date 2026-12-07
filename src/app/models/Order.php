@@ -326,7 +326,7 @@ class Order
                     p.PromoID, p.Name AS PromoName
                 FROM `order` o
                 JOIN user u ON o.UserID = u.UserID
-                JOIN address a ON o.AddressID = a.AddressID
+                LEFT JOIN address a ON o.AddressID = a.AddressID
                 JOIN paymentmethod pm ON o.PaymentMethodID = pm.PaymentMethodID
                 LEFT JOIN promo p ON o.PromoID = p.PromoID
                 WHERE o.OrderID = ?

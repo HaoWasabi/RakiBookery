@@ -192,6 +192,14 @@ class OrderController extends BaseController
             $addressLevel = ($_POST['address_level'] ?? '2_level') === '3_level' ? '3_level' : '2_level';
             $District = $addressLevel === '3_level' ? trim($_POST['new_district'] ?? '') : '';
             $City = trim($_POST['new_city'] ?? '');
+
+            // Địa chỉ mới phải đầy đủ, nếu không đơn sẽ không có nơi giao hàng.
+            if ($Address === '' || $HouseNumberGroup === '' || $Ward === '' || $City === ''
+                || ($addressLevel === '3_level' && $District === '')) {
+                $this->responseJson(['success' => false, 'message' => 'Vui lòng nhập đầy đủ địa chỉ giao hàng.']);
+                return;
+            }
+
             $Latitude = (isset($_POST['latitude']) && $_POST['latitude'] !== '' && is_numeric($_POST['latitude']))
                 ? (float) $_POST['latitude']
                 : null;
@@ -210,7 +218,13 @@ class OrderController extends BaseController
                 $HouseNumberGroup !== '' ? $HouseNumberGroup : null
             );
         } else {
-            $addressId = $_POST['address_id'];
+            $addressId = (int) ($_POST['address_id'] ?? 0);
+        }
+
+        // Chặn đơn không có địa chỉ hợp lệ (thiếu, bằng 0 hoặc không tồn tại trong DB).
+        if (!$addressId || !$this->addressModel->getById($addressId)) {
+            $this->responseJson(['success' => false, 'message' => 'Vui lòng nhập địa chỉ giao hàng.']);
+            return;
         }
 
         require_once __DIR__ . '/../models/Book.php';
