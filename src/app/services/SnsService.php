@@ -79,8 +79,31 @@ class SnsService
     }
 
     /**
+     * Gửi tin nhắn từ biểu mẫu liên hệ đến SNS.
+     */
+    public function notifyContactMessage(
+        string $name,
+        string $email,
+        string $phone,
+        string $subject,
+        string $message
+    ): bool {
+        return $this->publish(
+            '[RakiBookery] Tin nhắn liên hệ mới',
+            "Có tin nhắn mới từ biểu mẫu liên hệ.\n\n"
+                . "- Họ và tên: {$name}\n"
+                . "- Email: {$email}\n"
+                . "- Số điện thoại: "
+                . ($phone !== '' ? $phone : 'Không cung cấp') . "\n"
+                . "- Tiêu đề: {$subject}\n\n"
+                . "Nội dung:\n{$message}\n\n"
+                . "- Thời gian: " . date('d/m/Y H:i:s')
+        );
+    }
+
+    /**
      * POST lên API Gateway endpoint → Lambda → SNS.
-     * Silent-fail: nếu chưa cấu hình hoặc gọi lỗi, chỉ ghi error_log.
+     * Caller có thể kiểm tra kết quả; các thông báo hiện hữu vẫn có thể bỏ qua.
      *
      * Body gửi đi (JSON):
      *   { "subject": "...", "message": "..." }
@@ -90,18 +113,28 @@ class SnsService
      * @param string $subject Tiêu đề (hiển thị trong email subject)
      * @param string $message Nội dung
      */
-    public function publish(string $subject, string $message): void
+    public function publish(string $subject, string $message): bool
     {
         if (!$this->enabled) {
-            return; // NOTIFY_API_URL chưa cấu hình → bỏ qua, không crash app
+            return false;
         }
 
         $payload = json_encode([
             'subject' => $subject,
             'message' => $message,
-        ]);
+        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        if ($payload === false) {
+            error_log('SnsService::publish failed to encode notification JSON.');
+            return false;
+        }
 
         $ch = curl_init($this->apiUrl);
+        if ($ch === false) {
+            error_log('SnsService::publish failed to initialize cURL.');
+            return false;
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST           => true,
@@ -118,8 +151,14 @@ class SnsService
 
         if ($curlErr) {
             error_log("SnsService::publish cURL error: {$curlErr}");
-        } elseif ($httpCode !== 200) {
-            error_log("SnsService::publish failed HTTP {$httpCode}: {$response}");
+            return false;
         }
+
+        if ($httpCode < 200 || $httpCode >= 300) {
+            error_log("SnsService::publish failed HTTP {$httpCode}: {$response}");
+            return false;
+        }
+
+        return true;
     }
 }

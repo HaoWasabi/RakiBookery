@@ -6,6 +6,7 @@ require_once ROOT_PATH . '/app/models/MockBookData.php';
 require_once ROOT_PATH . '/app/models/User.php';
 require_once ROOT_PATH . '/app/models/PaymentMethod.php';
 require_once ROOT_PATH . '/app/controllers/BookController.php';
+require_once ROOT_PATH . '/app/services/SnsService.php';
 
 class ClientController extends BaseController
 {
@@ -188,6 +189,84 @@ class ClientController extends BaseController
     {
         $this->renderView('contact-us', 'Liên hệ', true, true, [
             ['title' => 'Liên hệ', 'url' => '/contact-us']
+        ]);
+    }
+
+    public function submitContactMessage(): void
+    {
+        $this->requirePost();
+        $data = $this->getRequestData();
+
+        if (!is_array($data)) {
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Dữ liệu biểu mẫu không hợp lệ.'
+            ], 400);
+        }
+
+        $readField = static function (array $source, string $key): string {
+            return isset($source[$key]) && is_string($source[$key])
+                ? trim($source[$key])
+                : '';
+        };
+
+        $name = $readField($data, 'name');
+        $email = $readField($data, 'email');
+        $phone = $readField($data, 'phone');
+        $subject = $readField($data, 'subject');
+        $message = $readField($data, 'message');
+
+        $name = preg_replace('/[\r\n]+/', ' ', $name) ?? $name;
+        $phone = preg_replace('/[\r\n]+/', ' ', $phone) ?? $phone;
+        $subject = preg_replace('/[\r\n]+/', ' ', $subject) ?? $subject;
+
+        if (
+            $name === '' ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            $subject === '' ||
+            $message === ''
+        ) {
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Vui lòng nhập đầy đủ thông tin hợp lệ.'
+            ], 400);
+        }
+
+        $length = static fn(string $value): int => function_exists('mb_strlen')
+            ? mb_strlen($value, 'UTF-8')
+            : strlen($value);
+
+        if (
+            $length($name) > 120 ||
+            $length($email) > 254 ||
+            $length($phone) > 40 ||
+            $length($subject) > 150 ||
+            $length($message) > 3000
+        ) {
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Một hoặc nhiều trường vượt quá độ dài cho phép.'
+            ], 400);
+        }
+
+        $snsService = new SnsService();
+        if (!$snsService->notifyContactMessage(
+            $name,
+            $email,
+            $phone,
+            $subject,
+            $message
+        )) {
+            error_log('ClientController::submitContactMessage: SNS delivery failed.');
+            $this->responseJson([
+                'success' => false,
+                'message' => 'Chưa gửi được tin nhắn. Vui lòng thử lại sau.'
+            ], 503);
+        }
+
+        $this->responseJson([
+            'success' => true,
+            'message' => 'Tin nhắn của bạn đã được gửi thành công.'
         ]);
     }
 

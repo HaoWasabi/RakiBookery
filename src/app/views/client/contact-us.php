@@ -66,46 +66,65 @@
                 <div class="contact-form-wrapper bg-white p-4 p-md-5 rounded shadow">
                     <h3 class="mb-4 text-center">Gửi tin nhắn cho chúng tôi</h3>
                     <div class="separator mx-auto mb-4"></div>
-                    <form id="contactForm" class="contact-form">
+                    <form id="contactForm"
+                          class="contact-form"
+                          action="/api/contact"
+                          method="post">
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <div class="form-group">
                                     <label for="name" class="form-label">Họ và tên <span
                                             class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="name" name="name" required>
+                                    <input type="text" class="form-control" id="name" name="name"
+                                           maxlength="120" required>
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <div class="form-group">
                                     <label for="email" class="form-label">Email <span
                                             class="text-danger">*</span></label>
-                                    <input type="email" class="form-control" id="email" name="email" required>
+                                    <input type="email" class="form-control" id="email" name="email"
+                                           maxlength="254" required>
                                 </div>
                             </div>
                         </div>
                         <div class="mb-3">
                             <div class="form-group">
                                 <label for="phone" class="form-label">Số điện thoại</label>
-                                <input type="tel" class="form-control" id="phone" name="phone">
+                                <input type="tel" class="form-control" id="phone" name="phone"
+                                       maxlength="40">
                             </div>
                         </div>
                         <div class="mb-3">
                             <div class="form-group">
                                 <label for="subject" class="form-label">Tiêu đề <span
                                         class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="subject" name="subject" required>
+                                <input type="text" class="form-control" id="subject" name="subject"
+                                       maxlength="150" required>
                             </div>
                         </div>
                         <div class="mb-4">
                             <div class="form-group">
                                 <label for="message" class="form-label">Nội dung <span
                                         class="text-danger">*</span></label>
-                                <textarea class="form-control" id="message" name="message" rows="5" required></textarea>
+                                <textarea class="form-control" id="message" name="message" rows="5"
+                                          maxlength="3000" required></textarea>
                             </div>
                         </div>
+                        <div id="contactFormFeedback"
+                             class="alert d-none"
+                             role="status"
+                             aria-live="polite"></div>
                         <div class="text-center">
-                            <button type="submit" class="btn btn-danger btn-lg px-5">
-                                <i class="fas fa-paper-plane me-2"></i> Gửi tin nhắn
+                            <button type="submit"
+                                    class="btn btn-danger btn-lg px-5"
+                                    id="contactSubmitButton">
+                                <span class="spinner-border spinner-border-sm me-2 d-none"
+                                      id="contactSubmitSpinner"
+                                      role="status"
+                                      aria-hidden="true"></span>
+                                <i class="fas fa-paper-plane me-2" id="contactSubmitIcon"></i>
+                                Gửi tin nhắn
                             </button>
                         </div>
                     </form>
@@ -126,6 +145,54 @@
         </div>
     </div>
 </section>
+
+<script>
+(() => {
+    const form = document.getElementById('contactForm');
+    if (!form) return;
+
+    const button = document.getElementById('contactSubmitButton');
+    const spinner = document.getElementById('contactSubmitSpinner');
+    const icon = document.getElementById('contactSubmitIcon');
+    const feedback = document.getElementById('contactFormFeedback');
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        spinner.classList.remove('d-none');
+        icon.classList.add('d-none');
+        feedback.classList.add('d-none');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: {Accept: 'application/json'}
+            });
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                feedback.className = 'alert alert-danger';
+                feedback.textContent =
+                    result.message || 'Chưa gửi được tin nhắn. Vui lòng thử lại.';
+            } else {
+                form.reset();
+                feedback.className = 'alert alert-success';
+                feedback.textContent = result.message;
+            }
+        } catch (error) {
+            feedback.className = 'alert alert-danger';
+            feedback.textContent =
+                'Không thể kết nối để gửi tin nhắn. Vui lòng thử lại sau.';
+        } finally {
+            button.disabled = false;
+            spinner.classList.add('d-none');
+            icon.classList.remove('d-none');
+        }
+    });
+})();
+</script>
 
 <!-- Working Hours -->
 <section class="working-hours py-4">
