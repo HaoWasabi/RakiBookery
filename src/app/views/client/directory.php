@@ -7,6 +7,8 @@ $esc = static fn($value) => htmlspecialchars(
 
 $kind = $directoryKind;
 $label = $kind === 'authors' ? 'Tác giả' : 'Nhà xuất bản';
+$imageField = $kind === 'authors' ? 'AvatarURL' : 'LogoURL';
+$imageLabel = $kind === 'authors' ? 'Ảnh đại diện' : 'Logo';
 $base = '/' . $kind;
 $profile = $directoryProfile;
 ?>
@@ -51,6 +53,19 @@ $profile = $directoryProfile;
                     <a class="card h-100 shadow-sm text-decoration-none text-dark"
                        href="<?= $base ?>/detail?id=<?= (int) $item['ID'] ?>">
                         <div class="card-body p-4">
+                            <?php if (!empty($item[$imageField])): ?>
+                                <img src="<?= $esc($item[$imageField]) ?>"
+                                     alt="<?= $esc($imageLabel . ' ' . $item['Name']) ?>"
+                                     loading="lazy"
+                                     class="mb-3 border rounded"
+                                     style="width:72px;height:72px;object-fit:contain;">
+                            <?php else: ?>
+                                <div class="mb-3 border rounded d-flex align-items-center justify-content-center text-muted"
+                                     aria-hidden="true"
+                                     style="width:72px;height:72px;">
+                                    <i class="fas <?= $kind === 'authors' ? 'fa-user' : 'fa-building' ?> fa-lg"></i>
+                                </div>
+                            <?php endif; ?>
                             <h2 class="h5"><?= $esc($item['Name']) ?></h2>
                             <p class="text-muted">
                                 <?= (int) $item['BookCount'] ?> sách
@@ -87,6 +102,12 @@ $profile = $directoryProfile;
                         <h2 class="h6 mb-0 fw-bold">Thông tin <?= $label ?></h2>
                     </div>
                     <div class="card-body">
+                        <?php if (!empty($profile[$imageField])): ?>
+                            <img src="<?= $esc($profile[$imageField]) ?>"
+                                 alt="<?= $esc($imageLabel . ' ' . $profile['Name']) ?>"
+                                 class="mb-3 border rounded"
+                                 style="width:128px;height:128px;object-fit:contain;">
+                        <?php endif; ?>
                         <div class="mb-3">
                             <div class="form-label fw-semibold">Tên <?= $label ?></div>
                             <div><?= $esc($profile['Name']) ?></div>

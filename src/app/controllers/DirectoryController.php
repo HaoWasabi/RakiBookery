@@ -24,6 +24,50 @@ class DirectoryController extends BaseController
         }
     }
 
+    private function imageField(string $kind): string
+    {
+        return match ($kind) {
+            'authors' => 'AvatarURL',
+            'publishers' => 'LogoURL',
+            default => throw new InvalidArgumentException(
+                'Danh mục không hợp lệ.'
+            )
+        };
+    }
+
+    private function validateProfileImage(array $image): void
+    {
+        $allowedTypes = [
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp'
+        ];
+        $fileName = $image['name'] ?? null;
+        $extension = is_string($fileName)
+            ? strtolower(pathinfo($fileName, PATHINFO_EXTENSION))
+            : '';
+        $tmpName = $image['tmp_name'] ?? '';
+        $size = $image['size'] ?? 0;
+        $imageInfo = is_string($tmpName) && is_file($tmpName)
+            ? @getimagesize($tmpName)
+            : false;
+
+        if (
+            !isset($allowedTypes[$extension]) ||
+            !is_int($size) ||
+            $size < 1 ||
+            $size > 5 * 1024 * 1024 ||
+            !is_array($imageInfo) ||
+            ($imageInfo['mime'] ?? '') !== $allowedTypes[$extension]
+        ) {
+            throw new InvalidArgumentException(
+                'Ảnh phải là JPG, PNG, GIF hoặc WEBP và tối đa 5 MB.'
+            );
+        }
+    }
+
     private function requireToken(array $data): void
     {
         $token = $data['csrf_token'] ?? null;
@@ -61,10 +105,14 @@ class DirectoryController extends BaseController
 
             foreach ($book['Authors'] ?? [] as $author) {
                 $name = $esc($author['Name']);
+                $image = !empty($author['AvatarURL'])
+                    ? '<img src="' . $esc(s3_url($author['AvatarURL']))
+                        . '" alt="" class="directory-inline-image">'
+                    : '';
 
                 $parts[] = (int) $author['Status'] === 1
                     ? '<a href="/authors/detail?id='
-                        . (int) $author['ID'] . '">' . $name . '</a>'
+                        . (int) $author['ID'] . '">' . $image . $name . '</a>'
                     : $name;
             }
 
@@ -75,10 +123,14 @@ class DirectoryController extends BaseController
 
         $publisher = $book['PublisherProfile'] ?? null;
         $name = $esc($book['Publisher'] ?? '');
+        $image = $publisher && !empty($publisher['LogoURL'])
+            ? '<img src="' . $esc(s3_url($publisher['LogoURL']))
+                . '" alt="" class="directory-inline-image">'
+            : '';
 
         return $publisher && (int) $publisher['Status'] === 1
             ? '<a href="/publishers/detail?id='
-                . (int) $publisher['ID'] . '">' . $name . '</a>'
+                . (int) $publisher['ID'] . '">' . $image . $name . '</a>'
             : $name;
     }
 
@@ -170,6 +222,11 @@ class DirectoryController extends BaseController
                 return;
             }
 
+            $imageField = $this->imageField($kind);
+            $directoryProfile[$imageField] = $directoryProfile[$imageField]
+                ? s3_url($directoryProfile[$imageField])
+                : null;
+
             $directoryBooks = $this->directory->books(
                 $kind,
                 $id,
@@ -215,6 +272,11 @@ class DirectoryController extends BaseController
                 return;
             }
 
+            $imageField = $this->imageField($kind);
+            $profile[$imageField] = $profile[$imageField]
+                ? s3_url($profile[$imageField])
+                : null;
+
             $data = $this->directory->books(
                 $kind,
                 $id,
@@ -237,6 +299,16 @@ class DirectoryController extends BaseController
                 'asc',
                 true
             );
+        }
+
+        if (!$detail) {
+            $imageField = $this->imageField($kind);
+            foreach ($data['items'] as &$item) {
+                $item[$imageField] = $item[$imageField]
+                    ? s3_url($item[$imageField])
+                    : null;
+            }
+            unset($item);
         }
 
         $label = $kind === 'authors' ? 'Tác giả' : 'Nhà xuất bản';
@@ -352,6 +424,14 @@ class DirectoryController extends BaseController
                 ($order['dir'] ?? '') === 'desc' ? 'desc' : 'asc'
             );
 
+            $imageField = $this->imageField($kind);
+            foreach ($result['items'] as &$item) {
+                $item[$imageField] = $item[$imageField]
+                    ? s3_url($item[$imageField])
+                    : null;
+            }
+            unset($item);
+
             $this->responseJson([
                 'draw' => max(0, (int) ($_GET['draw'] ?? 0)),
                 'recordsTotal' => $result['all'],
@@ -390,6 +470,8 @@ class DirectoryController extends BaseController
 
         $this->requireToken($data);
 
+        $uploadedImage = null;
+
         try {
             $rawId = $data['id'] ?? '';
 
@@ -405,19 +487,78 @@ class DirectoryController extends BaseController
                 throw new InvalidArgumentException('Mã không hợp lệ.');
             }
 
-            $id = $this->directory->save($kind, $id, $data);
+            $imageField = $this->imageField($kind);
+            $existing = $id === null
+                ? null
+                : $this->directory->find($kind, $id);
+
+            if ($id !== null && !$existing) {
+                throw new InvalidArgumentException('Không tìm thấy bản ghi.');
+            }
+
+            $oldImage = $existing[$imageField] ?? null;
+            $imageUrl = $oldImage;
+            $removeImage = filter_var(
+                $data['remove_image'] ?? false,
+                FILTER_VALIDATE_BOOLEAN
+            );
+
+            if ($removeImage) {
+                $imageUrl = null;
+            }
+
+            $image = $_FILES['image'] ?? null;
+
+            if (
+                is_array($image) &&
+                ($image['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
+            ) {
+                if (($image['error'] ?? null) !== UPLOAD_ERR_OK) {
+                    throw new InvalidArgumentException(
+                        'Tải ảnh thất bại. Kiểm tra dung lượng file.'
+                    );
+                }
+
+                $this->validateProfileImage($image);
+                $uploadedImage = s3_upload($image);
+
+                if (!$uploadedImage) {
+                    throw new RuntimeException(
+                        'Không tải được ảnh đại diện lên bộ lưu trữ.'
+                    );
+                }
+
+                $imageUrl = $uploadedImage;
+            }
+
+            $data[$imageField] = $imageUrl;
+            $savedId = $this->directory->save($kind, $id, $data);
+
+            if ($oldImage && $oldImage !== $imageUrl) {
+                s3_delete($oldImage);
+            }
 
             $this->responseJson([
                 'success' => true,
                 'message' => 'Đã lưu thông tin.',
-                'redirect' => "/admin/$kind/detail?id=$id"
+                'redirect' => "/admin/$kind/detail?id=$savedId",
+                'imageURL' => $imageUrl,
+                'imagePreviewURL' => $imageUrl ? s3_url($imageUrl) : null
             ]);
         } catch (InvalidArgumentException $e) {
+            if ($uploadedImage) {
+                s3_delete($uploadedImage);
+            }
+
             $this->responseJson([
                 'success' => false,
                 'message' => $e->getMessage()
             ], 400);
         } catch (Throwable $e) {
+            if ($uploadedImage) {
+                s3_delete($uploadedImage);
+            }
+
             error_log('Directory save: ' . $e->getMessage());
 
             $this->responseJson([

@@ -311,6 +311,15 @@
 
 <style>
     /* Product Detail Page Styles */
+    .directory-inline-image {
+        width: 28px;
+        height: 28px;
+        margin-right: 0.35rem;
+        border-radius: 50%;
+        object-fit: cover;
+        vertical-align: middle;
+    }
+
     .book-title {
         font-size: 2rem;
         color: #333;

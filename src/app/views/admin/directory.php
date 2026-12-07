@@ -7,6 +7,8 @@ $esc = static fn($value) => htmlspecialchars(
 
 $kind = $directoryKind;
 $label = $kind === 'authors' ? 'tác giả' : 'nhà xuất bản';
+$imageField = $kind === 'authors' ? 'AvatarURL' : 'LogoURL';
+$imageLabel = $kind === 'authors' ? 'Ảnh đại diện' : 'Logo';
 $base = '/admin/' . $kind;
 $isList = $directoryAction === 'list';
 $profile = $directoryProfile;
@@ -135,6 +137,43 @@ $profile = $directoryProfile;
                                        maxlength="255"
                                        <?= $profile ? 'disabled' : '' ?>
                                        value="<?= $esc($profile['Name'] ?? '') ?>">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="directoryImageInput" class="form-label">
+                                    <?= $imageLabel ?>
+                                </label>
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <div id="directoryImagePlaceholder"
+                                         class="border rounded d-flex align-items-center justify-content-center text-muted <?= !empty($profile[$imageField]) ? 'd-none' : '' ?>"
+                                         style="width:96px;height:96px;">
+                                        <i class="fas <?= $kind === 'authors' ? 'fa-user' : 'fa-building' ?> fa-2x"></i>
+                                    </div>
+                                    <img id="directoryImagePreview"
+                                         src="<?= $esc($profile[$imageField] ?? '') ?>"
+                                         alt="<?= $esc($imageLabel . ' ' . ($profile['Name'] ?? '')) ?>"
+                                         class="border rounded <?= empty($profile[$imageField]) ? 'd-none' : '' ?>"
+                                         data-current-url="<?= $esc($profile[$imageField] ?? '') ?>"
+                                         style="width:96px;height:96px;object-fit:contain;">
+                                    <div>
+                                        <input id="directoryImageInput"
+                                               name="image"
+                                               type="file"
+                                               class="form-control"
+                                               accept="image/jpeg,image/png,image/gif,image/webp"
+                                               <?= $profile ? 'disabled' : '' ?>>
+                                        <div class="form-text">JPG, PNG, GIF hoặc WEBP; tối đa 5 MB.</div>
+                                        <button id="removeDirectoryImage"
+                                                type="button"
+                                                class="btn btn-sm btn-outline-danger mt-2 d-none">
+                                            Gỡ ảnh
+                                        </button>
+                                    </div>
+                                </div>
+                                <input id="removeDirectoryImageFlag"
+                                       type="hidden"
+                                       name="remove_image"
+                                       value="0">
                             </div>
 
                             <div class="mb-3">
@@ -302,9 +341,54 @@ document.addEventListener('DOMContentLoaded', function () {
         const error     = document.getElementById('saveError');
         const isDetail  = !!editBtn; // trang chi tiết có nút Chỉnh sửa
 
+        const imageInput = document.getElementById('directoryImageInput');
+        const imagePreview = document.getElementById('directoryImagePreview');
+        const imagePlaceholder = document.getElementById('directoryImagePlaceholder');
+        const removeImageButton = document.getElementById('removeDirectoryImage');
+        const removeImageFlag = document.getElementById('removeDirectoryImageFlag');
+        let previewObjectUrl = null;
         const formFields = saveForm.querySelectorAll('input:not([type=hidden]), textarea, select');
         const originalValues = {};
         formFields.forEach(f => { originalValues[f.name] = f.value; });
+
+        function setImagePreview(url) {
+            if (previewObjectUrl && previewObjectUrl !== url) {
+                URL.revokeObjectURL(previewObjectUrl);
+                previewObjectUrl = null;
+            }
+
+            if (url) {
+                imagePreview.src = url;
+                imagePreview.classList.remove('d-none');
+                imagePlaceholder.classList.add('d-none');
+            } else {
+                imagePreview.removeAttribute('src');
+                imagePreview.classList.add('d-none');
+                imagePlaceholder.classList.remove('d-none');
+            }
+        }
+
+        imageInput.addEventListener('change', function () {
+            removeImageFlag.value = '0';
+            const file = imageInput.files && imageInput.files[0];
+            if (file) {
+                previewObjectUrl = URL.createObjectURL(file);
+                setImagePreview(previewObjectUrl);
+                removeImageButton.classList.remove('d-none');
+            } else {
+                setImagePreview(imagePreview.dataset.currentUrl);
+                removeImageButton.classList.toggle(
+                    'd-none',
+                    !imagePreview.dataset.currentUrl
+                );
+            }
+        });
+
+        removeImageButton.addEventListener('click', function () {
+            imageInput.value = '';
+            removeImageFlag.value = '1';
+            setImagePreview('');
+        });
 
         if (isDetail) {
             // Chỉnh sửa
@@ -315,6 +399,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 editBtn.classList.add('d-none');
                 const toggleBtn = document.getElementById('toggleStatusBtn');
                 if (toggleBtn) toggleBtn.classList.add('d-none');
+                removeImageButton.classList.toggle(
+                    'd-none',
+                    !imagePreview.dataset.currentUrl
+                );
             });
 
             // Hủy
@@ -323,6 +411,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (originalValues[f.name] !== undefined) f.value = originalValues[f.name];
                     f.disabled = true;
                 });
+                imageInput.value = '';
+                removeImageFlag.value = '0';
+                setImagePreview(imagePreview.dataset.currentUrl);
+                removeImageButton.classList.toggle(
+                    'd-none',
+                    !imagePreview.dataset.currentUrl
+                );
                 saveBtn.classList.add('d-none');
                 cancelBtn.classList.add('d-none');
                 editBtn.classList.remove('d-none');
@@ -366,6 +461,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (isDetail) {
                     showSuccess('Thành công', result.message || 'Đã cập nhật thành công.');
+                    imageInput.value = '';
+                    imagePreview.dataset.currentUrl = result.imagePreviewURL || '';
+                    removeImageFlag.value = '0';
+                    setImagePreview(imagePreview.dataset.currentUrl);
+                    removeImageButton.classList.toggle(
+                        'd-none',
+                        !imagePreview.dataset.currentUrl
+                    );
                     formFields.forEach(f => {
                         originalValues[f.name] = f.value;
                         f.disabled = true;
@@ -453,6 +556,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const kind = <?= json_encode($kind) ?>;
     const label = <?= json_encode($label, JSON_UNESCAPED_UNICODE) ?>;
+    const imageField = kind === 'authors' ? 'AvatarURL' : 'LogoURL';
     const query = document.getElementById('directoryQuery');
     const status = document.getElementById('directoryStatus');
 
@@ -490,7 +594,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
         columns: [
             {data: 'ID'},
-            {data: 'Name', render: jq.fn.dataTable.render.text()},
+            {
+                data: 'Name',
+                render: function (value, type, row) {
+                    if (type !== 'display') return value;
+
+                    const wrapper = document.createElement('span');
+                    wrapper.className = 'd-inline-flex align-items-center gap-2';
+
+                    if (row[imageField]) {
+                        const image = document.createElement('img');
+                        image.src = row[imageField];
+                        image.alt = '';
+                        image.loading = 'lazy';
+                        image.className = 'border rounded';
+                        image.style.width = '36px';
+                        image.style.height = '36px';
+                        image.style.objectFit = 'contain';
+                        wrapper.appendChild(image);
+                    }
+
+                    const name = document.createElement('span');
+                    name.textContent = value || '';
+                    wrapper.appendChild(name);
+                    return wrapper.outerHTML;
+                }
+            },
             {data: 'BookCount'},
             {
                 data: 'Status',

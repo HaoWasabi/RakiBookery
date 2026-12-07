@@ -15,8 +15,18 @@ class BookDirectory
     private function config(string $kind): array
     {
         return match ($kind) {
-            'authors' => ['author', 'AuthorID', 'book_author'],
-            'publishers' => ['publisher', 'PublisherID', 'book_publisher'],
+            'authors' => [
+                'author',
+                'AuthorID',
+                'book_author',
+                'AvatarURL'
+            ],
+            'publishers' => [
+                'publisher',
+                'PublisherID',
+                'book_publisher',
+                'LogoURL'
+            ],
             default => throw new InvalidArgumentException(
                 'Danh mục không hợp lệ.'
             )
@@ -201,7 +211,7 @@ class BookDirectory
     public function selection(int $bookId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT a.AuthorID AS ID, a.Name, a.Status
+            'SELECT a.AuthorID AS ID, a.Name, a.Status, a.AvatarURL
              FROM book_author l
              JOIN author a ON a.AuthorID = l.AuthorID
              WHERE l.BookID = ?
@@ -211,7 +221,7 @@ class BookDirectory
         $authors = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $stmt = $this->db->prepare(
-            'SELECT p.PublisherID AS ID, p.Name, p.Status
+            'SELECT p.PublisherID AS ID, p.Name, p.Status, p.LogoURL
              FROM book_publisher l
              JOIN publisher p ON p.PublisherID = l.PublisherID
              WHERE l.BookID = ?'
@@ -335,7 +345,8 @@ class BookDirectory
         $marks = implode(',', array_fill(0, count($ids), '?'));
 
         $stmt = $this->db->prepare(
-            "SELECT l.BookID, a.AuthorID AS ID, a.Name, a.Status
+            "SELECT l.BookID, a.AuthorID AS ID, a.Name, a.Status,
+                    a.AvatarURL
              FROM book_author l
              JOIN author a ON a.AuthorID = l.AuthorID
              WHERE l.BookID IN ($marks)
@@ -350,7 +361,8 @@ class BookDirectory
         }
 
         $stmt = $this->db->prepare(
-            "SELECT l.BookID, p.PublisherID AS ID, p.Name, p.Status
+            "SELECT l.BookID, p.PublisherID AS ID, p.Name, p.Status,
+                    p.LogoURL
              FROM book_publisher l
              JOIN publisher p ON p.PublisherID = l.PublisherID
              WHERE l.BookID IN ($marks)"
@@ -485,12 +497,17 @@ class BookDirectory
         ?int $id,
         array $data
     ): int {
-        [$table, $key, $link] = $this->config($kind);
+        [$table, $key, $link, $imageField] = $this->config($kind);
 
         $name = $data['Name'] ?? '';
         $description = $data['Description'] ?? '';
+        $imageUrl = $data[$imageField] ?? null;
 
-        if (!is_string($name) || !is_string($description)) {
+        if (
+            !is_string($name) ||
+            !is_string($description) ||
+            ($imageUrl !== null && !is_string($imageUrl))
+        ) {
             throw new InvalidArgumentException('Nội dung không hợp lệ.');
         }
 
@@ -513,6 +530,10 @@ class BookDirectory
             throw new InvalidArgumentException('Phần giới thiệu quá dài.');
         }
 
+        if ($imageUrl !== null && strlen($imageUrl) > 2048) {
+            throw new InvalidArgumentException('Đường dẫn ảnh quá dài.');
+        }
+
         $status = filter_var(
             $data['Status'] ?? 1,
             FILTER_VALIDATE_INT
@@ -523,7 +544,16 @@ class BookDirectory
         }
 
         return $this->atomic(function () use (
-            $kind, $table, $key, $link, $id, $name, $description, $status
+            $kind,
+            $table,
+            $key,
+            $link,
+            $imageField,
+            $id,
+            $name,
+            $description,
+            $imageUrl,
+            $status
         ) {
             if ($id !== null) {
                 if (!$this->find($kind, $id)) {
@@ -534,10 +564,16 @@ class BookDirectory
 
                 $stmt = $this->db->prepare(
                     "UPDATE $table
-                     SET Name = ?, Description = ?, Status = ?
+                     SET Name = ?, Description = ?, $imageField = ?, Status = ?
                      WHERE $key = ?"
                 );
-                $stmt->execute([$name, $description, $status, $id]);
+                $stmt->execute([
+                    $name,
+                    $description,
+                    $imageUrl,
+                    $status,
+                    $id
+                ]);
 
                 $stmt = $this->db->prepare(
                     "SELECT BookID FROM $link WHERE $key = ?"
@@ -552,10 +588,11 @@ class BookDirectory
             }
 
             $stmt = $this->db->prepare(
-                "INSERT INTO $table (Name, Description, Status)
-                 VALUES (?, ?, ?)"
+                "INSERT INTO $table
+                    (Name, Description, $imageField, Status)
+                 VALUES (?, ?, ?, ?)"
             );
-            $stmt->execute([$name, $description, $status]);
+            $stmt->execute([$name, $description, $imageUrl, $status]);
 
             return (int) $this->db->lastInsertId();
         });
