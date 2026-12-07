@@ -189,7 +189,7 @@ $profile = $directoryProfile;
                                     </button>
                                     <?php if ((int) ($profile['Status'] ?? 1) === 1): ?>
                                         <button type="button" class="btn btn-danger ms-2" id="toggleStatusBtn" data-status="1">
-                                            <i class="fas fa-eye-slash me-1"></i> Ẩn
+                                            <i class="fas fa-trash me-1"></i> Ẩn
                                         </button>
                                     <?php else: ?>
                                         <button type="button" class="btn btn-success ms-2" id="toggleStatusBtn" data-status="0">
@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const actionBehaviorClass = isActive
                         ? 'directory-status-toggle'
                         : 'restore-btn directory-status-toggle';
-                    const actionIcon = isActive ? 'fa-eye-slash' : 'fa-undo';
+                    const actionIcon = isActive ? 'fa-trash' : 'fa-undo';
                     const id = encodeURIComponent(String(row.ID));
                     const name = encodeURIComponent(String(row.Name || ''));
                     const description = encodeURIComponent(
