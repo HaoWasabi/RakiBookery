@@ -1,4 +1,7 @@
 <!-- Product Info Fields -->
+<input type="hidden" name="csrf_token"
+    value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
 <div class="row">
     <div class="col-md-8">
         <div class="row">
@@ -10,7 +13,8 @@
                         oninput="this.setCustomValidity('')" value="<?= $book['Name'] ?? '' ?>">
                 </div>
             </div>
-            <div class="col-md-6">
+            <div id="author-field-container"
+                class="col-md-6 <?= !empty($hideDirectoryDisplay) && !empty($authorChoices) ? 'd-none' : '' ?>">
                 <div class="mb-3">
                     <label class="form-label">Tác giả <span class="text-danger">*</span></label>
                     <?php if (!empty($authorChoices)): ?>
@@ -21,12 +25,14 @@
                             ? implode(', ', array_map(fn($id) => htmlspecialchars($authorNameMap[$id] ?? ''), $selectedAuthorIds))
                             : htmlspecialchars($book['Author'] ?? '');
                         ?>
-                        <!-- Chế độ xem: hiển thị text -->
-                        <div id="author-display" class="form-control bg-light">
-                            <?= $selectedAuthorText ?: '<span class="text-muted">Chưa có tác giả</span>' ?>
-                        </div>
+                        <?php if (!empty($isEditMode) && empty($hideDirectoryDisplay)): ?>
+                            <!-- Chế độ xem: hiển thị text -->
+                            <div id="author-display" class="form-control bg-light">
+                                <?= $selectedAuthorText ?: '<span class="text-muted">Chưa có tác giả</span>' ?>
+                            </div>
+                        <?php endif; ?>
                         <!-- Chế độ sửa: hiển thị select -->
-                        <div id="author-edit" class="d-none">
+                        <div id="author-edit" class="<?= !empty($isEditMode) ? 'd-none' : '' ?>">
                             <select class="form-select author-select" name="AuthorIDs[]" required
                                 oninvalid="this.setCustomValidity('Vui lòng chọn tác giả')"
                                 oninput="this.setCustomValidity('')">
@@ -73,7 +79,8 @@
         </div>
 
         <div class="row">
-            <div class="col-md-6">
+            <div id="publisher-field-container"
+                class="col-md-6 <?= !empty($hideDirectoryDisplay) && !empty($publisherChoices) ? 'd-none' : '' ?>">
                 <div class="mb-3">
                     <label class="form-label">Nhà xuất bản <span class="text-danger">*</span></label>
                     <?php if (!empty($publisherChoices)): ?>
@@ -84,12 +91,14 @@
                             ? htmlspecialchars($publisherNameMap[$selectedPublisherId] ?? '')
                             : htmlspecialchars($book['Publisher'] ?? '');
                         ?>
-                        <!-- Chế độ xem: hiển thị text -->
-                        <div id="publisher-display" class="form-control bg-light">
-                            <?= $selectedPublisherText ?: '<span class="text-muted">Chưa có nhà xuất bản</span>' ?>
-                        </div>
+                        <?php if (!empty($isEditMode) && empty($hideDirectoryDisplay)): ?>
+                            <!-- Chế độ xem: hiển thị text -->
+                            <div id="publisher-display" class="form-control bg-light">
+                                <?= $selectedPublisherText ?: '<span class="text-muted">Chưa có nhà xuất bản</span>' ?>
+                            </div>
+                        <?php endif; ?>
                         <!-- Chế độ sửa: hiển thị select -->
-                        <div id="publisher-edit" class="d-none">
+                        <div id="publisher-edit" class="<?= !empty($isEditMode) ? 'd-none' : '' ?>">
                             <select class="form-select" id="publisher_select" name="PublisherID" required
                                 oninvalid="this.setCustomValidity('Vui lòng chọn nhà xuất bản')"
                                 oninput="this.setCustomValidity('')">

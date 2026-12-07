@@ -122,7 +122,7 @@
                                         </a>
                                         <?php if ($book['Status'] == 1): ?>
                                             <button type="button" class="btn btn-sm btn-danger fw-bold ms-1 delete-btn">
-                                                <i class="fas fa-trash"></i> Xóa/Ẩn
+                                                <i class="fas fa-trash"></i> Ẩn
                                             </button>
                                         <?php else: ?>
                                             <button type="button" class="btn btn-sm btn-success fw-bold ms-1 restore-btn">
@@ -345,7 +345,7 @@
                     if (book.Status == 1) {
                         actions += `
                             <button type="button" class="btn btn-sm btn-danger fw-bold ms-1 delete-btn">
-                                <i class="fas fa-trash"></i> Xóa/Ẩn
+                                <i class="fas fa-trash"></i> Ẩn
                             </button>
                         `;
                     } else {
