@@ -21,13 +21,34 @@
                     </div>
                     <div class="col-md-6">
                         <div class="mb-3">
-                            <label for="Discounted" class="form-label">Phần trăm giảm giá (%) <span class="text-danger">*</span></label>
+                            <label for="DiscountType" class="form-label">Loại giảm giá</label>
+                            <select class="form-select" id="DiscountType" name="DiscountType" disabled>
+                                <option value="percent" <?= ($promo['DiscountType'] ?? 'percent') === 'percent' ? 'selected' : '' ?>>Theo phần trăm (%)</option>
+                                <option value="fixed" <?= ($promo['DiscountType'] ?? '') === 'fixed' ? 'selected' : '' ?>>Số tiền cố định (VNĐ)</option>
+                            </select>
+                            <div class="form-text">Không đổi được loại giảm khi mã đã có đơn hàng sử dụng.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="Discounted" class="form-label"><span id="discountedLabel">Phần trăm giảm giá (%)</span> <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <input type="number" class="form-control" id="Discounted" name="Discounted"
-                                    value="<?= htmlspecialchars($promo['Discounted']) ?>"
+                                    value="<?= htmlspecialchars((string) (float) $promo['Discounted']) ?>"
                                     min="1" max="100" step="1" required disabled>
-                                <span class="input-group-text">%</span>
+                                <span class="input-group-text" id="discountedUnit">%</span>
                             </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6" id="maxDiscountCol">
+                        <div class="mb-3">
+                            <label for="MaxDiscount" class="form-label">Giảm tối đa (VNĐ) <span class="text-muted small">(để trống = không giới hạn)</span></label>
+                            <input type="number" class="form-control" id="MaxDiscount" name="MaxDiscount"
+                                value="<?= $promo['MaxDiscount'] !== null ? htmlspecialchars((string) (float) $promo['MaxDiscount']) : '' ?>"
+                                placeholder="VD: 50000" min="1" step="1" disabled>
                         </div>
                     </div>
                 </div>
@@ -76,6 +97,24 @@
                     </div>
                     <div class="col-md-6">
                         <div class="mb-3">
+                            <label for="MinOrderAmount" class="form-label">Đơn tối thiểu (VNĐ) <span class="text-muted small">(để trống = không yêu cầu)</span></label>
+                            <input type="number" class="form-control" id="MinOrderAmount" name="MinOrderAmount"
+                                value="<?= $promo['MinOrderAmount'] !== null ? htmlspecialchars((string) (float) $promo['MinOrderAmount']) : '' ?>"
+                                placeholder="VD: 200000" min="0" step="1" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="StartDate" class="form-label">Ngày bắt đầu <span class="text-muted small">(để trống = áp dụng ngay)</span></label>
+                            <input type="date" class="form-control" id="StartDate" name="StartDate"
+                                value="<?= htmlspecialchars($promo['StartDate'] ?? '') ?>" disabled>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
                             <label for="ExpiryDate" class="form-label">Ngày hết hạn <span class="text-muted small">(để trống = không hạn)</span></label>
                             <input type="date" class="form-control" id="ExpiryDate" name="ExpiryDate"
                                 value="<?= htmlspecialchars($promo['ExpiryDate'] ?? '') ?>" disabled>
@@ -86,12 +125,23 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
-                            <label for="UsageLimit" class="form-label">Giới hạn lượt dùng <span class="text-muted small">(để trống = không giới hạn)</span></label>
+                            <label for="UsageLimit" class="form-label">Tổng lượt dùng <span class="text-muted small">(để trống = không giới hạn)</span></label>
                             <input type="number" class="form-control" id="UsageLimit" name="UsageLimit"
                                 value="<?= htmlspecialchars($promo['UsageLimit'] ?? '') ?>"
                                 placeholder="VD: 100" min="1" step="1" disabled>
                         </div>
                     </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="PerUserLimit" class="form-label">Số lần mỗi người dùng <span class="text-muted small">(để trống = mọi đơn hàng)</span></label>
+                            <input type="number" class="form-control" id="PerUserLimit" name="PerUserLimit"
+                                value="<?= htmlspecialchars($promo['PerUserLimit'] ?? '') ?>"
+                                min="1" step="1" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label for="Status" class="form-label">Trạng thái</label>
@@ -187,6 +237,20 @@
         }
         typeSelect.addEventListener('change', syncMilestoneRow);
 
+        // Đổi nhãn, đơn vị và giới hạn ô giá trị theo loại giảm giá
+        const discountType = document.getElementById('DiscountType');
+        const discounted   = document.getElementById('Discounted');
+        function syncDiscountType() {
+            const isPercent = discountType.value === 'percent';
+            document.getElementById('discountedLabel').textContent = isPercent ? 'Phần trăm giảm giá (%)' : 'Số tiền giảm (VNĐ)';
+            document.getElementById('discountedUnit').textContent  = isPercent ? '%' : '₫';
+            document.getElementById('maxDiscountCol').style.display = isPercent ? '' : 'none';
+            discounted.max  = isPercent ? '100' : '';
+            discounted.step = '1';
+        }
+        discountType.addEventListener('change', syncDiscountType);
+        syncDiscountType();
+
         // Store original values for cancel
         const originalValues = {};
         formFields.forEach(field => { originalValues[field.name] = field.value; });
@@ -204,6 +268,7 @@
                 field.disabled = true;
             });
             syncMilestoneRow();
+            syncDiscountType();
             saveBtn.style.display = 'none';
             cancelBtn.style.display = 'none';
             editBtn.style.display = 'inline-block';
@@ -223,9 +288,20 @@
                 }
             });
 
-            const discounted = parseFloat(document.getElementById('Discounted').value);
-            if (isNaN(discounted) || discounted < 1 || discounted > 100) {
-                showInvalidFeedback(document.getElementById('Discounted'), 'Phần trăm giảm giá phải từ 1 đến 100');
+            const value = parseFloat(discounted.value);
+            if (discountType.value === 'percent' && (isNaN(value) || value < 1 || value > 100)) {
+                showInvalidFeedback(discounted, 'Phần trăm giảm giá phải từ 1 đến 100');
+                isValid = false;
+            }
+            if (discountType.value === 'fixed' && (isNaN(value) || value < 1)) {
+                showInvalidFeedback(discounted, 'Số tiền giảm phải lớn hơn 0');
+                isValid = false;
+            }
+
+            const startDate  = document.getElementById('StartDate').value;
+            const expiryDate = document.getElementById('ExpiryDate').value;
+            if (startDate && expiryDate && startDate > expiryDate) {
+                showInvalidFeedback(document.getElementById('StartDate'), 'Ngày bắt đầu phải trước hoặc bằng ngày hết hạn');
                 isValid = false;
             }
 

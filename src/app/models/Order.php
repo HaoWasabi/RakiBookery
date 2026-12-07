@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/Promo.php';
 
 class Order
 {
@@ -39,8 +40,15 @@ class Order
 
     public function updateOrderStatus($orderId, $newStatus, $userId = null)
     {
+        // Có thể được gọi bên trong transaction của người gọi (PayPal capture).
+        $ownTransaction = !$this->conn->inTransaction();
         try {
-            $query = "SELECT Status FROM `order` WHERE OrderID = ?";
+            if ($ownTransaction) {
+                $this->conn->beginTransaction();
+            }
+
+            // Khóa dòng đơn để hai lệnh hủy đồng thời không trả lượt mã hai lần
+            $query = "SELECT Status, PromoID, UserID FROM `order` WHERE OrderID = ?";
             $params = [$orderId];
 
             if ($userId !== null) {
@@ -48,27 +56,39 @@ class Order
                 $params[] = $userId;
             }
 
-            $stmt = $this->conn->prepare($query);
+            $stmt = $this->conn->prepare($query . " FOR UPDATE");
             $stmt->execute($params);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$order)
+            $allowed = $order
+                && !($order['Status'] === 'delivered_success' && $newStatus === 'canceled')
+                // Đơn đã hủy không được mở lại: lượt dùng mã của đơn đã được trả
+                && $order['Status'] !== 'canceled'
+                // User không được hủy đơn đã được admin xác nhận
+                && !($userId !== null && $newStatus === 'canceled' && $order['Status'] !== 'pending');
+
+            if (!$allowed) {
+                if ($ownTransaction) {
+                    $this->conn->rollBack();
+                }
                 return false;
+            }
 
-            if ($order['Status'] === 'delivered_success' && $newStatus === 'canceled')
-                return false;
+            $stmt = $this->conn->prepare("UPDATE `order` SET Status = ? WHERE OrderID = ?");
+            $stmt->execute([$newStatus, $orderId]);
 
-            // User không được hủy đơn đã được admin xác nhận
-            if ($userId !== null && $newStatus === 'canceled' && $order['Status'] !== 'pending')
-                return false;
+            if ($newStatus === 'canceled' && !empty($order['PromoID'])) {
+                (new Promo())->releasePromoForCanceledOrder((int) $order['PromoID'], (int) $order['UserID']);
+            }
 
-            $stmt = $this->conn->prepare("UPDATE `order` SET Status = ? WHERE OrderID = ?" . ($userId !== null ? " AND UserID = ?" : ""));
-            $params = [$newStatus, $orderId];
-            if ($userId !== null)
-                $params[] = $userId;
-
-            return $stmt->execute($params);
+            if ($ownTransaction) {
+                $this->conn->commit();
+            }
+            return true;
         } catch (PDOException $e) {
+            if ($ownTransaction && $this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
             error_log("Lỗi cập nhật trạng thái đơn hàng: " . $e->getMessage());
             return false;
         }
@@ -303,7 +323,7 @@ class Order
                     u.UserID, u.Name AS UserName, u.Email, u.Phone,
                     a.Address, a.HouseNumberGroup, a.City, a.District, a.Ward, a.AddressLevel, a.Latitude, a.Longitude,
                     pm.Name AS PaymentMethod,
-                    p.PromoID, p.Name AS PromoName, p.Discounted AS PromoDiscounted
+                    p.PromoID, p.Name AS PromoName
                 FROM `order` o
                 JOIN user u ON o.UserID = u.UserID
                 JOIN address a ON o.AddressID = a.AddressID

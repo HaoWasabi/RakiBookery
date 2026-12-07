@@ -251,15 +251,15 @@ class OrderController extends BaseController
 
         $promoId = null;
         $promoCode = trim($_POST['promo_code'] ?? '');
+        // Version mã khách đã thấy khi áp mã; thiếu thì coi như không khớp (0)
+        $promoVersion = (int) ($_POST['promo_version'] ?? 0);
         $totalAmount = $subtotal;
 
         if (!empty($promoCode)) {
             $error = '';
-            $promo = $this->promoModel->validatePromoForUser($promoCode, (int) $userId, $error);
+            $promo = $this->promoModel->validatePromoForUser($promoCode, (int) $userId, $error, (float) $subtotal);
             if ($promo) {
                 $promoId = $promo['PromoID'];
-                $discount = ($subtotal * $promo['Discounted']) / 100;
-                $totalAmount = $subtotal - $discount;
             } else {
                 $this->responseJson(['success' => false, 'message' => $error ?: 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.']);
                 return;
@@ -268,6 +268,13 @@ class OrderController extends BaseController
 
         $this->orderModel->beginTransaction();
         try {
+            // Giữ lượt dùng mã trong cùng transaction: đơn rollback thì lượt cũng được hoàn.
+            // Tiền giảm tính từ dòng promo đã khóa, nên khớp đúng điều kiện tại thời điểm đặt.
+            if ($promoId) {
+                $lockedPromo = $this->promoModel->claimPromoForOrder((int) $promoId, (int) $userId, $promoVersion, (float) $subtotal);
+                $totalAmount = $subtotal - Promo::calculateDiscount($lockedPromo, (float) $subtotal);
+            }
+
             $orderId = $this->orderModel->createOrder($userId, $totalAmount, $addressId, $paymentMethodId, $promoId, $subtotal);
             if (!$orderId) {
                 throw new RuntimeException('Lỗi khi tạo đơn hàng.');
@@ -290,12 +297,6 @@ class OrderController extends BaseController
             error_log('processCheckout transaction failed: ' . $e->getMessage());
             $this->responseJson(['success' => false, 'message' => $e->getMessage()]);
             return;
-        }
-
-        // Post-commit promo bookkeeping
-        if ($promoId) {
-            $this->promoModel->incrementUsedCount((int) $promoId);
-            $this->promoModel->markUserPromoUsed((int) $userId, (int) $promoId);
         }
 
         $this->snsService->notifyNewOrder($orderId, $totalAmount, 'COD');

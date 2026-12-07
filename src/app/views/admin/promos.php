@@ -50,11 +50,14 @@
                     <thead class="table-light">
                         <tr>
                             <th width="5%">ID</th>
-                            <th width="30%">Tên mã khuyến mãi</th>
-                            <th width="15%">Giảm giá (%)</th>
-                            <th width="18%">Ngày tạo</th>
-                            <th width="12%">Trạng thái</th>
-                            <th width="20%">Thao tác</th>
+                            <th width="15%">Tên mã khuyến mãi</th>
+                            <th width="16%">Ưu đãi</th>
+                            <th width="9%">Ngày tạo</th>
+                            <th width="9%" title="Đơn chưa hủy / giới hạn lượt">Đã dùng</th>
+                            <th width="11%" title="Tổng tiền đã giảm trên các đơn chưa hủy">Tiền đã giảm</th>
+                            <th width="11%" title="Tổng tiền khách trả trên các đơn chưa hủy">Doanh thu</th>
+                            <th width="8%">Trạng thái</th>
+                            <th width="16%">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody id="promos-table-body">
@@ -155,11 +158,19 @@
                                <i class="fas fa-eye"></i> Hiện
                            </button>`;
 
+                    const money = v => Number(v || 0).toLocaleString('vi-VN') + ' ₫';
+                    const usage = promo.UsageLimit
+                        ? `${promo.ReportOrders}/${promo.UsageLimit}`
+                        : `${promo.ReportOrders}`;
+
                     row.innerHTML = `
                         <td>${promo.PromoID}</td>
                         <td class="fw-bold">${promo.Name}</td>
-                        <td>${promo.Discounted}%</td>
+                        <td>${promo.Label}</td>
                         <td>${promo.DateCreated ?? ''}</td>
+                        <td data-order="${promo.ReportOrders}">${usage}</td>
+                        <td data-order="${promo.ReportDiscount}">${money(promo.ReportDiscount)}</td>
+                        <td data-order="${promo.ReportRevenue}">${money(promo.ReportRevenue)}</td>
                         <td>${statusBadge}</td>
                         <td>
                             <a href="/admin/promos/promo?id=${promo.PromoID}"
@@ -174,7 +185,7 @@
                 });
             } else {
                 const row = document.createElement('tr');
-                row.innerHTML = '<td colspan="6" class="text-center py-3">Không tìm thấy khuyến mãi nào</td>';
+                row.innerHTML = '<td colspan="9" class="text-center py-3">Không tìm thấy khuyến mãi nào</td>';
                 tableBody.appendChild(row);
             }
         }
@@ -182,7 +193,7 @@
         function initDataTable() {
             const tableBody = document.getElementById('promos-table-body');
             if (!tableBody.querySelector('tr') ||
-                tableBody.querySelector('tr td[colspan="6"]')) return;
+                tableBody.querySelector('tr td[colspan="9"]')) return;
 
             if ($.fn.DataTable.isDataTable('#promosTable')) {
                 $('#promosTable').DataTable().destroy();
@@ -209,9 +220,9 @@
                 order: [[0, 'desc']],
                 responsive: true,
                 columnDefs: [
-                    { orderable: false, targets: [5] },
+                    { orderable: false, targets: [8] },
                     { searchable: true,  targets: [1] },
-                    { searchable: false, targets: [0, 2, 3, 4, 5] }
+                    { searchable: false, targets: [0, 2, 3, 4, 5, 6, 7, 8] }
                 ],
                 drawCallback: function () {
                     const pagination = $(this).closest('.dataTables_wrapper').find('.dataTables_paginate');

@@ -958,9 +958,10 @@
             promoDropdown.innerHTML = matches.map(p => `
                 <div class="promo-suggestion-item px-3 py-2 border-bottom"
                      style="cursor:pointer;"
-                     data-code="${p.Name}" data-pct="${p.Discounted}">
+                     data-code="${p.Name}">
                     <span class="fw-bold text-danger">${p.Name}</span>
-                    <span class="ms-2 text-muted small">Giảm ${p.Discounted}%</span>
+                    <span class="ms-2 text-muted small">${p.Label}</span>
+                    ${p.MinOrderAmount ? `<span class="ms-2 text-muted small">Đơn từ ${Number(p.MinOrderAmount).toLocaleString('vi-VN')} ₫</span>` : ''}
                     ${p.ExpiryDate ? `<span class="ms-2 text-muted small">HSD: ${p.ExpiryDate}</span>` : ''}
                 </div>
             `).join('');
@@ -1041,11 +1042,12 @@
             const subtotal = window.orderSummary.subtotal;
 
             if (window.currentPromo) {
-                const discount = Math.round(subtotal * window.currentPromo.discounted / 100);
+                // Số tiền giảm do server tính (Promo::calculateDiscount), không tự tính ở trình duyệt
+                const discount = Number(window.currentPromo.discount_amount) || 0;
                 const total = subtotal - discount;
 
                 document.getElementById('discountLabel').textContent =
-                    `Giảm giá (${window.currentPromo.discounted}% - ${window.currentPromo.name}):`;
+                    `Giảm giá (${window.currentPromo.name}):`;
                 document.getElementById('orderDiscount').textContent = `- ${discount.toLocaleString()} ₫`;
                 document.getElementById('discountRow').classList.remove('d-none');
                 orderTotal.textContent = `${total.toLocaleString()} ₫`;
@@ -1079,7 +1081,7 @@
             fetch('/api/promos/validate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ code })
+                body: JSON.stringify({ code, subtotal: window.orderSummary ? window.orderSummary.subtotal : 0 })
             })
             .then(r => r.json())
             .then(data => {
@@ -1091,7 +1093,7 @@
 
                     // Show chip, hide input
                     promoChipName.textContent = data.promo.name;
-                    promoChipPct.textContent  = `(-${data.promo.discounted}%)`;
+                    promoChipPct.textContent  = `(${data.promo.label})`;
                     promoChip.classList.remove('d-none');
                     promoInputArea.classList.add('d-none');
                 } else {
@@ -1143,6 +1145,7 @@
 
             if (window.currentPromo) {
                 formData.append('promo_code', window.currentPromo.name);
+                formData.append('promo_version', window.currentPromo.version);
             }
 
             return formData;

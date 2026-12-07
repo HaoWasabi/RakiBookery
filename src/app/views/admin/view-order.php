@@ -179,7 +179,7 @@ $pct = min(($statusStage/3)*100, 100);
                 <?php if ($hasPromo): ?>
                 <div class="d-flex justify-content-between mb-2">
                     <span style="color:#198754;">Giảm giá
-                        <small style="color:#6c757d;display:block;"><?= htmlspecialchars($order['PromoName']) ?> (-<?= (int)$order['PromoDiscounted'] ?>%)</small>
+                        <small style="color:#6c757d;display:block;"><?= htmlspecialchars($order['PromoName']) ?></small>
                     </span>
                     <span style="color:#198754;font-weight:500;">- <?= number_format($discAmt, 0, ',', '.') ?> đ</span>
                 </div>

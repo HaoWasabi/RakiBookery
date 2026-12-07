@@ -146,14 +146,17 @@ class PayPalController extends BaseController
             $userId2 = (int) ($_SESSION['UserID'] ?? 0);
             $promoErr = '';
             $promo = $userId2
-                ? $this->promoModel->validatePromoForUser($promoCode, $userId2, $promoErr)
+                ? $this->promoModel->validatePromoForUser($promoCode, $userId2, $promoErr, (float) $subtotal)
                 : $this->promoModel->getActivePromoByName($promoCode);
             if (!$promo) {
                 throw new RuntimeException($promoErr ?: 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.');
             }
+            // Số tiền PayPal được chốt ở bước này: điều kiện mã phải đúng như khách đã thấy
+            if ((int) $promo['Version'] !== (int) ($_POST['promo_version'] ?? 0)) {
+                throw new RuntimeException('Mã khuyến mãi vừa được cập nhật. Vui lòng xóa mã và áp dụng lại để xem ưu đãi mới.');
+            }
             $promoId     = $promo['PromoID'];
-            $discount    = ($subtotal * $promo['Discounted']) / 100;
-            $totalAmount = $subtotal - $discount;
+            $totalAmount = $subtotal - Promo::calculateDiscount($promo, (float) $subtotal);
         }
     }
 
@@ -432,6 +435,13 @@ class PayPalController extends BaseController
             $orderId = null;
             $this->orderModel->beginTransaction();
             try {
+                // Giữ lượt dùng mã trong cùng transaction. Khách đã trả đúng số tiền chốt lúc
+                // tạo giao dịch, nên giữ điều kiện cũ dù admin vừa sửa mã (version = null, bỏ qua
+                // đơn tối thiểu). Nếu mã bị tắt, hết hạn hoặc hết lượt, nhánh catch rollback và hoàn tiền.
+                if (!empty($checkout['promoId'])) {
+                    $this->promoModel->claimPromoForOrder((int) $checkout['promoId'], (int) $checkout['userId'], null, null);
+                }
+
                 $orderId = $this->orderModel->createOrder(
                     $checkout['userId'],
                     $checkout['totalAmount'],
@@ -498,12 +508,6 @@ class PayPalController extends BaseController
             // Idempotency: lưu để chặn double-submit trong cùng session
             $_SESSION['paypal_processed'][$paypalOrderId] = $orderId;
 
-
-            // Promo post-processing
-            if (!empty($checkout['promoId'])) {
-                $this->promoModel->incrementUsedCount((int) $checkout['promoId']);
-                $this->promoModel->markUserPromoUsed((int) $checkout['userId'], (int) $checkout['promoId']);
-            }
 
             // Milestone: PayPal đã thanh toán xong → trigger ngay
             $this->promoModel->checkAndGrantMilestone((int) $checkout['userId']);

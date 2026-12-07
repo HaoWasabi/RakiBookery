@@ -261,8 +261,7 @@
                             <div class="d-flex justify-content-between mb-2 text-success">
                                 <span>
                                     Giảm giá
-                                    <small class="text-muted">(<?= htmlspecialchars($order['PromoName']) ?>
-                                        -<?= (int)$order['PromoDiscounted'] ?>%)</small>
+                                    <small class="text-muted">(<?= htmlspecialchars($order['PromoName']) ?>)</small>
                                 </span>
                                 <span>- <?= number_format($discountAmount, 0, ',', '.') ?>đ</span>
                             </div>

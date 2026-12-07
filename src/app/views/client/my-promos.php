@@ -45,17 +45,27 @@
                             <?php foreach ($promos as $promo): ?>
                                 <?php
                                 $available  = (bool) $promo['available'];
-                                $expiryText = !empty($promo['ExpiryDate'])
-                                    ? 'HSD: ' . date('d/m/Y', strtotime($promo['ExpiryDate']))
-                                    : 'Không giới hạn thời gian';
+                                $dateText   = !empty($promo['StartDate'])
+                                    ? 'Từ ' . date('d/m/Y', strtotime($promo['StartDate'])) . ' '
+                                    : '';
+                                $expiryText = $dateText . (!empty($promo['ExpiryDate'])
+                                    ? ($dateText ? 'đến ' : 'HSD: ') . date('d/m/Y', strtotime($promo['ExpiryDate']))
+                                    : ($dateText ? '' : 'Không giới hạn thời gian'));
                                 $limitText  = $promo['UsageLimit']
                                     ? 'Còn ' . max(0, (int)$promo['UsageLimit'] - (int)$promo['UsedCount']) . '/' . $promo['UsageLimit'] . ' lượt'
                                     : 'Không giới hạn lượt';
+                                $perUserText = $promo['UserRemaining'] === null
+                                    ? 'Dùng không giới hạn số lần'
+                                    : 'Bạn còn ' . (int)$promo['UserRemaining'] . '/' . (int)$promo['PerUserLimit'] . ' lần dùng';
+                                $minOrderText = !empty($promo['MinOrderAmount'])
+                                    ? 'Đơn từ ' . number_format((float)$promo['MinOrderAmount'], 0, ',', '.') . 'đ'
+                                    : '';
                                 $reasonText = match($promo['reason'] ?? '') {
-                                    'expired'      => 'Đã hết hạn',
+                                    'expired'       => 'Đã hết hạn',
+                                    'not_started'   => 'Chưa đến ngày áp dụng',
                                     'limit_reached' => 'Đã hết lượt',
-                                    'already_used' => 'Bạn đã dùng mã này',
-                                    default        => 'Không khả dụng',
+                                    'already_used'  => 'Bạn đã dùng hết lượt',
+                                    default         => 'Không khả dụng',
                                 };
                                 ?>
                                 <div class="col-md-6">
@@ -66,14 +76,22 @@
                                                     <?= htmlspecialchars($promo['Name']) ?>
                                                 </span>
                                                 <span class="badge <?= $available ? 'bg-danger' : 'bg-secondary' ?> fs-6">
-                                                    -<?= (int)$promo['Discounted'] ?>%
+                                                    <?= htmlspecialchars($promo['Label']) ?>
                                                 </span>
                                             </div>
                                             <div class="small text-muted">
                                                 <i class="fas fa-clock me-1"></i><?= htmlspecialchars($expiryText) ?>
                                             </div>
+                                            <?php if ($minOrderText !== ''): ?>
+                                            <div class="small text-muted">
+                                                <i class="fas fa-receipt me-1"></i><?= htmlspecialchars($minOrderText) ?>
+                                            </div>
+                                            <?php endif; ?>
                                             <div class="small text-muted">
                                                 <i class="fas fa-ticket-alt me-1"></i><?= htmlspecialchars($limitText) ?>
+                                            </div>
+                                            <div class="small text-muted">
+                                                <i class="fas fa-user-check me-1"></i><?= htmlspecialchars($perUserText) ?>
                                             </div>
                                             <div class="mt-auto pt-2 d-flex justify-content-between align-items-center">
                                                 <?php if ($available): ?>
