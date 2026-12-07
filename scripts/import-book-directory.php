@@ -18,8 +18,47 @@ try {
         );
     }
 
+    $pdo = Database::getInstance()->getConnection();
+    $verifyLinks = static function () use ($pdo): array {
+        return $pdo->query(
+            'SELECT COUNT(*) AS TotalBooks,
+                COALESCE(SUM(NOT EXISTS (
+                    SELECT 1 FROM book_author ba
+                    WHERE ba.BookID = b.BookID
+                )), 0) AS MissingAuthors,
+                COALESCE(SUM(NOT EXISTS (
+                    SELECT 1 FROM book_publisher bp
+                    WHERE bp.BookID = b.BookID
+                )), 0) AS MissingPublishers
+             FROM book b'
+        )->fetch(PDO::FETCH_ASSOC);
+    };
+    $reportLinks = static function () use ($verifyLinks): array {
+        $result = $verifyLinks();
+        echo 'Kiểm tra liên kết: ';
+        echo json_encode($result, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+
+        return $result;
+    };
+    $assertLinksComplete = static function (array $result): void {
+        if (
+            (int) $result['MissingAuthors'] > 0
+            || (int) $result['MissingPublishers'] > 0
+        ) {
+            throw new RuntimeException(
+                'Vẫn còn sách thiếu liên kết tác giả hoặc nhà xuất bản. '
+                . 'Kiểm tra dữ liệu Author/Publisher cũ rồi chạy lại.'
+            );
+        }
+    };
+
+    if (in_array('--verify', $argv, true)) {
+        $assertLinksComplete($reportLinks());
+        exit(0);
+    }
+
     if (!in_array('--apply', $argv, true)) {
-        $pdo = Database::getInstance()->getConnection();
+        $reportLinks();
 
         $rows = $pdo->query(
             'SELECT BookID, Author, Publisher
@@ -38,7 +77,8 @@ try {
         }
 
         echo 'Chạy lại với --apply để chuyển dữ liệu ';
-        echo 'sau khi đã chạy SQL mục 1.' . PHP_EOL;
+        echo 'sau khi đã chạy SQL mục 1. Dùng --verify để kiểm tra ';
+        echo 'độ bao phủ liên kết.' . PHP_EOL;
 
         exit(0);
     }
@@ -61,6 +101,7 @@ try {
         $result,
         JSON_UNESCAPED_UNICODE
     ) . PHP_EOL;
+    $assertLinksComplete($reportLinks());
 } catch (Throwable $failure) {
     fwrite(
         STDERR,

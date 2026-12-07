@@ -26,21 +26,7 @@
 
                 <!-- Product Information in two columns -->
                 <div class="row mb-3">
-                    <div class="col-md-6">
-                        <?php if (isset($book['Author']) && $book['Author']): ?>
-                            <div class="mb-2">
-                                <span class="text-muted">Tác giả:</span>
-                                <span style="color: #dc3545"><?= $book['Author'] ?></span>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (isset($book['Publisher']) && $book['Publisher']): ?>
-                            <div class="mb-2">
-                                <span class="text-muted">Nhà xuất bản:</span>
-                                <span style="color: #dc3545"><?= $book['Publisher'] ?></span>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="col-md-6">
+                    <div class="col-md-12">
                         <?php if (isset($book['Category']) && $book['Category']): ?>
                             <div class="mb-2">
                                 <span class="text-muted">Thể loại:</span>
@@ -119,6 +105,28 @@
         </div>
     </div>
 
+    <section class="book-publication-details mb-5">
+        <h4 class="mb-3">Tác giả và nhà xuất bản</h4>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="h-100 rounded border bg-light p-3">
+                    <div class="small text-muted">Tác giả</div>
+                    <div class="fw-semibold mt-1">
+                        <?= !empty($book['Author']) ? $book['Author'] : 'Chưa cập nhật' ?>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="h-100 rounded border bg-light p-3">
+                    <div class="small text-muted">Nhà xuất bản</div>
+                    <div class="fw-semibold mt-1">
+                        <?= !empty($book['Publisher']) ? $book['Publisher'] : 'Chưa cập nhật' ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Product Tabs Section -->
     <div class="book-tabs mb-5">
         <ul class="nav nav-tabs" id="productTabs" role="tablist">
@@ -148,12 +156,6 @@
                     <div class="col-md-6">
                         <table class="table">
                             <tbody>
-                                <?php if (isset($book['Author']) && $book['Author']): ?>
-                                    <tr>
-                                        <th>Tác giả:</th>
-                                        <td><?= $book['Author'] ?></td>
-                                    </tr>
-                                <?php endif; ?>
                                 <?php if (isset($book['Category']) && $book['Category']): ?>
                                     <tr>
                                         <th>Thể loại:</th>
@@ -166,12 +168,6 @@
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
                                         </td>
-                                    </tr>
-                                <?php endif; ?>
-                                <?php if (isset($book['Publisher']) && $book['Publisher']): ?>
-                                    <tr>
-                                        <th>Nhà xuất bản:</th>
-                                        <td><?= $book['Publisher'] ?></td>
                                     </tr>
                                 <?php endif; ?>
                                 <?php if (isset($book['ReleaseDate']) && $book['ReleaseDate']): ?>

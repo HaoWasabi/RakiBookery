@@ -76,6 +76,9 @@ $profile = $directoryProfile;
                 </form>
             </div>
         </div>
+        <input id="directoryCsrfToken"
+               type="hidden"
+               value="<?= $esc($_SESSION['directory_csrf'] ?? '') ?>">
 
         <div id="loading-indicator" class="text-center my-5">
             <div class="spinner-border text-primary" role="status">
@@ -496,7 +499,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     return Number(value) === 1
                         ? '<span class="badge bg-success">Hiển thị</span>'
-                        : '<span class="badge bg-secondary">Ẩn</span>';
+                        : '<span class="badge bg-danger">Ẩn</span>';
                 }
             },
             {
@@ -504,10 +507,33 @@ document.addEventListener('DOMContentLoaded', function () {
                 orderable: false,
                 searchable: false,
                 render: function (row) {
-                    return '<a class="btn btn-sm btn-primary me-2 fw-bold" ' +
+                    const isActive = Number(row.Status) === 1;
+                    const action = isActive ? 'Ẩn' : 'Hiện';
+                    const actionClass = isActive
+                        ? 'btn-danger'
+                        : 'btn-success';
+                    const actionBehaviorClass = isActive
+                        ? 'directory-status-toggle'
+                        : 'restore-btn directory-status-toggle';
+                    const actionIcon = isActive ? 'fa-eye-slash' : 'fa-undo';
+                    const id = encodeURIComponent(String(row.ID));
+                    const name = encodeURIComponent(String(row.Name || ''));
+                    const description = encodeURIComponent(
+                        String(row.Description || '')
+                    );
+
+                    return '<a class="btn btn-sm btn-primary fw-bold" ' +
                         'href="/admin/' + kind + '/detail?id=' +
                         encodeURIComponent(row.ID) + '">' +
-                        '<i class="fas fa-eye me-1"></i>Xem chi tiết</a>';
+                        '<i class="fas fa-eye me-1"></i>Xem</a>' +
+                        '<button type="button" class="btn btn-sm ' +
+                        actionClass + ' fw-bold ms-1 ' +
+                        actionBehaviorClass + '" ' +
+                        'data-id="' + id + '" data-name="' + name +
+                        '" data-description="' + description +
+                        '" data-status="' + (isActive ? '1' : '0') + '">' +
+                        '<i class="fas ' + actionIcon + '"></i> ' +
+                        action + '</button>';
                 }
             }
         ],
@@ -547,6 +573,77 @@ document.addEventListener('DOMContentLoaded', function () {
                 .addClass('form-select form-select-sm');
         }
     });
+
+    document.getElementById('directoryTable')
+        .addEventListener('click', function (event) {
+            if (!(event.target instanceof Element)) return;
+
+            const button = event.target.closest('.directory-status-toggle');
+            if (!button) return;
+
+            const currentStatus = Number(button.dataset.status);
+            const nextStatus = currentStatus === 1 ? 0 : 1;
+            const action = nextStatus === 0 ? 'ẩn' : 'hiển thị lại';
+            const name = decodeURIComponent(button.dataset.name || '');
+            const token = document.getElementById('directoryCsrfToken').value;
+
+            showConfirmation(
+                'Xác nhận ' + action + ' ' + label,
+                'Bạn có chắc chắn muốn ' + action + ' "' + name + '"?',
+                function () {
+                    button.disabled = true;
+                    Swal.fire({
+                        title: 'Đang xử lý...',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => Swal.showLoading()
+                    });
+
+                    const data = new FormData();
+                    data.set('id', decodeURIComponent(button.dataset.id || ''));
+                    data.set('csrf_token', token);
+                    data.set('Name', name);
+                    data.set(
+                        'Description',
+                        decodeURIComponent(button.dataset.description || '')
+                    );
+                    data.set('Status', String(nextStatus));
+
+                    fetch('/api/directory/' + kind + '/save', {
+                        method: 'POST',
+                        body: data,
+                        credentials: 'same-origin'
+                    })
+                    .then(async function (response) {
+                        const result = await response.json();
+                        if (!response.ok || !result.success) {
+                            throw new Error(
+                                result.message || 'Chưa cập nhật được trạng thái.'
+                            );
+                        }
+                        return result;
+                    })
+                    .then(function (result) {
+                        Swal.close();
+                        Swal.fire({
+                            title: 'Thành công',
+                            text: result.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            confirmButtonColor: '#3085d6'
+                        }).then(() => table.ajax.reload(null, false));
+                    })
+                    .catch(function (failure) {
+                        Swal.close();
+                        button.disabled = false;
+                        showError(
+                            'Lỗi',
+                            failure.message || 'Chưa cập nhật được trạng thái.'
+                        );
+                    });
+                }
+            );
+        });
 
     document.getElementById('filterForm')
         .addEventListener('submit', function (event) {

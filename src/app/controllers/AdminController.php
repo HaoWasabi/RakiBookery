@@ -45,6 +45,14 @@ class AdminController extends BaseController
             $this->redirect('/admin/login');
         }
     }
+    private function prepareDirectoryCsrfToken()
+    {
+        if (empty($_SESSION['directory_csrf'])) {
+            $_SESSION['directory_csrf'] = bin2hex(random_bytes(32));
+        }
+
+        $this->data['csrfToken'] = $_SESSION['directory_csrf'];
+    }
     public function login()
     {
         if ($this->isAdminLoggedIn()) {
@@ -114,9 +122,18 @@ class AdminController extends BaseController
     public function addProduct()
     {
         $this->checkAdminAuth();
+        $this->prepareDirectoryCsrfToken();
 
         $this->data['categories'] =
             $this->categoryModel->getAllActive();
+
+        $directory = new BookDirectory();
+        $this->data['authorChoices'] = $directory->choices('authors');
+        $this->data['publisherChoices'] = $directory->choices('publishers');
+        $this->data['bookSelection'] = [
+            'AuthorIDs' => [],
+            'PublisherID' => 0
+        ];
 
         // THÊM MỚI: Trang thêm mới chưa có thể loại bổ sung nào
         $this->data['extraCategoryIds'] = [];
@@ -131,6 +148,7 @@ class AdminController extends BaseController
     public function viewProduct()
     {
         $this->checkAdminAuth();
+        $this->prepareDirectoryCsrfToken();
 
         $id = (int) ($_GET['id'] ?? 0);
 
@@ -156,7 +174,7 @@ class AdminController extends BaseController
         $directory = new BookDirectory();
         $this->data['authorChoices']    = $directory->choices('authors', $id);
         $this->data['publisherChoices'] = $directory->choices('publishers', $id);
-        $this->data['bookSelection']    = $directory->selection($id);
+        $this->data['bookSelection']    = $directory->selectionForEdit($id);
 
         $this->renderView(
             'edit-product',

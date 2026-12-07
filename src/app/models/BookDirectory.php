@@ -230,6 +230,97 @@ class BookDirectory
         ];
     }
 
+    private function findLegacyRecords(string $kind, array $names): array
+    {
+        [$table, $key] = $this->config($kind);
+        $stmt = $this->db->prepare(
+            "SELECT $key AS ID, Name, Status
+             FROM $table
+             WHERE Name = ? AND Status = 1"
+        );
+        $records = [];
+
+        foreach ($names as $name) {
+            $stmt->execute([$name]);
+            $matches = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (count($matches) !== 1) {
+                return [];
+            }
+
+            $records[] = $matches[0];
+        }
+
+        return $records;
+    }
+
+    public function selectionForEdit(int $bookId): array
+    {
+        $selection = $this->selection($bookId);
+
+        if ($selection['AuthorIDs'] && $selection['PublisherID']) {
+            return $selection;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT Author, Publisher FROM book WHERE BookID = ?'
+        );
+        $stmt->execute([$bookId]);
+        $legacy = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$legacy) {
+            return $selection;
+        }
+
+        if (!$selection['AuthorIDs']) {
+            $legacyAuthor = trim((string) $legacy['Author']);
+            $authorRecords = $this->findLegacyRecords(
+                'authors',
+                $legacyAuthor === '' ? [] : [$legacyAuthor]
+            );
+
+            if (!$authorRecords && $legacyAuthor !== '') {
+                $authorNames = preg_split(
+                    '/\s*,\s*/u',
+                    $legacyAuthor,
+                    -1,
+                    PREG_SPLIT_NO_EMPTY
+                );
+
+                if (
+                    is_array($authorNames)
+                    && count($authorNames) > 1
+                    && count($authorNames) <= 20
+                ) {
+                    $authorRecords = $this->findLegacyRecords(
+                        'authors',
+                        $authorNames
+                    );
+                }
+            }
+
+            $selection['Authors'] = $authorRecords;
+            $selection['AuthorIDs'] = array_map(
+                'intval',
+                array_column($authorRecords, 'ID')
+            );
+        }
+
+        if (!$selection['PublisherID']) {
+            $publisherName = trim((string) $legacy['Publisher']);
+            $publisherRecords = $this->findLegacyRecords(
+                'publishers',
+                $publisherName === '' ? [] : [$publisherName]
+            );
+            $selection['PublisherProfile'] = $publisherRecords[0] ?? null;
+            $selection['PublisherID'] = (int) (
+                $selection['PublisherProfile']['ID'] ?? 0
+            );
+        }
+
+        return $selection;
+    }
+
     public function decorate(array $books): array
     {
         if (!$books) {

@@ -48,11 +48,11 @@
                                             </button>
                                         <?php else: ?>
                                             <button type="button"
-                                                class="btn btn-sm btn-success fw-bold ms-1 toggle-category-btn"
+                                                class="btn btn-sm btn-success fw-bold ms-1 restore-btn toggle-category-btn"
                                                 data-id="<?= $category['CategoryID'] ?>"
                                                 data-name="<?= htmlspecialchars($category['Name'], ENT_QUOTES) ?>"
                                                 data-status="0">
-                                                <i class="fas fa-eye"></i> Hiện
+                                                <i class="fas fa-undo"></i> Hiện
                                             </button>
                                         <?php endif; ?>
                                     </td>

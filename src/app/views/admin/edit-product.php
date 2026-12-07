@@ -12,9 +12,28 @@
                 <input type="hidden" name="id" value="<?= $book['BookID'] ?>">
 
                 <?php
+                $selectedAuthorIds = array_map(
+                    'intval',
+                    $bookSelection['AuthorIDs'] ?? []
+                );
+                $authorRecordsById = array_column($authorChoices, null, 'ID');
+                $adminAuthorRecords = array_values(array_filter(array_map(
+                    fn($id) => $authorRecordsById[$id] ?? null,
+                    $selectedAuthorIds
+                )));
+                $publisherRecordsById = array_column(
+                    $publisherChoices,
+                    null,
+                    'ID'
+                );
+                $adminPublisherRecord = $publisherRecordsById[
+                    (int) ($bookSelection['PublisherID'] ?? 0)
+                ] ?? null;
+                $hideDirectoryDisplay = true;
                 $isEditMode = true;
-                include __DIR__ . '/partials/product-form-fields.php';
                 ?>
+
+                <?php include __DIR__ . '/partials/product-form-fields.php'; ?>
 
                 <div class="d-flex justify-content-end mt-4">
                     <button type="button" class="btn btn-secondary me-2" id="cancel-btn" style="display: none;">
@@ -30,7 +49,7 @@
                     </button>
                     <?php if ($book['Status'] == 1): ?>
                         <button type="button" class="btn btn-danger ms-2" id="delete-btn">
-                            <i class="fas fa-trash me-1"></i> Xóa/Ẩn
+                            <i class="fas fa-trash me-1"></i> Ẩn
                         </button>
                     <?php else: ?>
                         <button type="button" class="btn btn-success ms-2" id="restore-btn">
@@ -39,6 +58,87 @@
                     <?php endif; ?>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <section id="author-information-frame" class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Thông tin tác giả của sách</h5>
+                </div>
+                <div class="card-body">
+                    <?php if ($adminAuthorRecords): ?>
+                        <ul class="list-group list-group-flush">
+                            <?php foreach ($adminAuthorRecords as $author): ?>
+                                <li class="list-group-item px-0">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold">
+                                            <?= htmlspecialchars($author['Name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge <?= (int) $author['Status'] === 1 ? 'bg-success' : 'bg-secondary' ?>">
+                                                <?= (int) $author['Status'] === 1 ? 'Hiển thị' : 'Ẩn' ?>
+                                            </span>
+                                            <a href="/admin/authors/detail?id=<?= (int) $author['ID'] ?>"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="Xem tác giả"
+                                               aria-label="Xem tác giả">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="text-secondary small mt-1">
+                                        <?= !empty($author['Description'])
+                                            ? nl2br(htmlspecialchars($author['Description'], ENT_QUOTES, 'UTF-8'))
+                                            : 'Chưa có thông tin giới thiệu.' ?>
+                                    </div>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <p class="text-secondary mb-0">Sách chưa có thông tin tác giả.</p>
+                    <?php endif; ?>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-6">
+            <section id="publisher-information-frame" class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Thông tin nhà xuất bản của sách</h5>
+                </div>
+                <div class="card-body">
+                    <?php if ($adminPublisherRecord): ?>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item px-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold">
+                                        <?= htmlspecialchars($adminPublisherRecord['Name'], ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge <?= (int) $adminPublisherRecord['Status'] === 1 ? 'bg-success' : 'bg-secondary' ?>">
+                                            <?= (int) $adminPublisherRecord['Status'] === 1 ? 'Hiển thị' : 'Ẩn' ?>
+                                        </span>
+                                        <a href="/admin/publishers/detail?id=<?= (int) $adminPublisherRecord['ID'] ?>"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Xem nhà xuất bản"
+                                           aria-label="Xem nhà xuất bản">
+                                            <i class="fas fa-external-link-alt"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="text-secondary small mt-1">
+                                    <?= !empty($adminPublisherRecord['Description'])
+                                        ? nl2br(htmlspecialchars($adminPublisherRecord['Description'], ENT_QUOTES, 'UTF-8'))
+                                        : 'Chưa có thông tin giới thiệu.' ?>
+                                </div>
+                            </li>
+                        </ul>
+                    <?php else: ?>
+                        <p class="text-secondary mb-0">Sách chưa có thông tin nhà xuất bản.</p>
+                    <?php endif; ?>
+                </div>
+            </section>
         </div>
     </div>
 </div>
@@ -67,18 +167,18 @@
 
         // --- Hàm toggle author/publisher display <-> edit ---
         function showAuthorEdit(show) {
-            const display = document.getElementById('author-display');
             const edit    = document.getElementById('author-edit');
-            if (!display || !edit) return;
+            const fields  = document.getElementById('author-field-container');
+            if (!edit) return;
             if (show) {
-                display.classList.add('d-none');
+                if (fields) fields.classList.remove('d-none');
                 edit.classList.remove('d-none');
                 // enable tất cả select author
                 edit.querySelectorAll('select').forEach(s => s.disabled = false);
                 const addBtn = document.getElementById('add-author-btn');
                 if (addBtn) addBtn.disabled = false;
             } else {
-                display.classList.remove('d-none');
+                if (fields) fields.classList.add('d-none');
                 edit.classList.add('d-none');
                 // disable tất cả select author
                 edit.querySelectorAll('select').forEach(s => s.disabled = true);
@@ -88,16 +188,16 @@
         }
 
         function showPublisherEdit(show) {
-            const display = document.getElementById('publisher-display');
             const edit    = document.getElementById('publisher-edit');
-            if (!display || !edit) return;
+            const fields  = document.getElementById('publisher-field-container');
+            if (!edit) return;
             if (show) {
-                display.classList.add('d-none');
+                if (fields) fields.classList.remove('d-none');
                 edit.classList.remove('d-none');
                 const sel = edit.querySelector('select');
                 if (sel) sel.disabled = false;
             } else {
-                display.classList.remove('d-none');
+                if (fields) fields.classList.add('d-none');
                 edit.classList.add('d-none');
                 const sel = edit.querySelector('select');
                 if (sel) sel.disabled = true;
@@ -231,22 +331,14 @@
                     saveIcon.classList.remove('d-none');
 
                     if (data.success) {
-                        showSuccess('Thành công', data.message);
-
-                        formFields.forEach(field => {
-                            if (field.name && field.name !== 'BookID') {
-                                originalValues[field.name] = field.value;
-                                field.disabled = true;
-                            }
+                        Swal.fire({
+                            title: 'Thành công',
+                            text: data.message,
+                            icon: 'success',
+                            confirmButtonColor: '#e74c3c'
+                        }).then(() => {
+                            window.location.reload();
                         });
-                        form.querySelectorAll('.extra-category-select').forEach(s => s.disabled = true);
-                        if (addExtraCatBtn) addExtraCatBtn.disabled = true;
-                        showAuthorEdit(false);
-                        showPublisherEdit(false);
-
-                        saveBtn.style.display = 'none';
-                        cancelBtn.style.display = 'none';
-                        editBtn.style.display = 'block';
                     } else {
                         showError('Lỗi', data.message);
                     }
@@ -261,7 +353,7 @@
         });
     });
 
-    // ── Xóa/Ẩn và Hiện sản phẩm ──────────────────────────────────
+    // ── Ẩn và Hiện sản phẩm ──────────────────────────────────────
     const bookId   = <?= intval($book['BookID']) ?>;
     const bookName = <?= json_encode($book['Name']) ?>;
 
