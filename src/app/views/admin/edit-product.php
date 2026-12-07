@@ -62,10 +62,10 @@
     </div>
 
     <div class="row g-4 mb-4">
-        <div class="col-lg-6">
+        <div class="col-12">
             <section id="author-information-frame" class="card h-100">
                 <div class="card-header">
-                    <h5 class="mb-0">Thông tin tác giả của sách</h5>
+                    <h5 class="mb-0">Thông tin tác giả</h5>
                 </div>
                 <div class="card-body">
                     <?php if ($adminAuthorRecords): ?>
@@ -73,9 +73,24 @@
                             <?php foreach ($adminAuthorRecords as $author): ?>
                                 <li class="list-group-item px-0">
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <span class="fw-semibold">
-                                            <?= htmlspecialchars($author['Name'], ENT_QUOTES, 'UTF-8') ?>
-                                        </span>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <?php if (!empty($author['AvatarURL'])): ?>
+                                                <img src="<?= htmlspecialchars(s3_url($author['AvatarURL']), ENT_QUOTES, 'UTF-8') ?>"
+                                                     alt="Ảnh đại diện <?= htmlspecialchars($author['Name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                     class="rounded-circle border"
+                                                     loading="lazy"
+                                                     style="width:56px;height:56px;object-fit:cover;">
+                                            <?php else: ?>
+                                                <div class="rounded-circle border bg-light text-secondary d-flex align-items-center justify-content-center"
+                                                     aria-hidden="true"
+                                                     style="width:56px;height:56px;">
+                                                    <i class="fas fa-user"></i>
+                                                </div>
+                                            <?php endif; ?>
+                                            <span class="fw-semibold">
+                                                <?= htmlspecialchars($author['Name'], ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        </div>
                                         <div class="d-flex align-items-center gap-2">
                                             <span class="badge <?= (int) $author['Status'] === 1 ? 'bg-success' : 'bg-secondary' ?>">
                                                 <?= (int) $author['Status'] === 1 ? 'Hiển thị' : 'Ẩn' ?>
@@ -102,19 +117,34 @@
                 </div>
             </section>
         </div>
-        <div class="col-lg-6">
+        <div class="col-12">
             <section id="publisher-information-frame" class="card h-100">
                 <div class="card-header">
-                    <h5 class="mb-0">Thông tin nhà xuất bản của sách</h5>
+                    <h5 class="mb-0">Thông tin nhà xuất bản</h5>
                 </div>
                 <div class="card-body">
                     <?php if ($adminPublisherRecord): ?>
                         <ul class="list-group list-group-flush">
                             <li class="list-group-item px-0">
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-semibold">
-                                        <?= htmlspecialchars($adminPublisherRecord['Name'], ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <?php if (!empty($adminPublisherRecord['LogoURL'])): ?>
+                                            <img src="<?= htmlspecialchars(s3_url($adminPublisherRecord['LogoURL']), ENT_QUOTES, 'UTF-8') ?>"
+                                                 alt="Logo <?= htmlspecialchars($adminPublisherRecord['Name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                 class="rounded border"
+                                                 loading="lazy"
+                                                 style="width:56px;height:56px;object-fit:contain;">
+                                        <?php else: ?>
+                                            <div class="rounded border bg-light text-secondary d-flex align-items-center justify-content-center"
+                                                 aria-hidden="true"
+                                                 style="width:56px;height:56px;">
+                                                <i class="fas fa-building"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                        <span class="fw-semibold">
+                                            <?= htmlspecialchars($adminPublisherRecord['Name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                    </div>
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="badge <?= (int) $adminPublisherRecord['Status'] === 1 ? 'bg-success' : 'bg-secondary' ?>">
                                             <?= (int) $adminPublisherRecord['Status'] === 1 ? 'Hiển thị' : 'Ẩn' ?>

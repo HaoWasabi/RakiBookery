@@ -345,8 +345,8 @@ class BookDirectory
         $marks = implode(',', array_fill(0, count($ids), '?'));
 
         $stmt = $this->db->prepare(
-            "SELECT l.BookID, a.AuthorID AS ID, a.Name, a.Status,
-                    a.AvatarURL
+            "SELECT l.BookID, a.AuthorID AS ID, a.Name, a.Description,
+                    a.Status, a.AvatarURL
              FROM book_author l
              JOIN author a ON a.AuthorID = l.AuthorID
              WHERE l.BookID IN ($marks)
@@ -361,8 +361,8 @@ class BookDirectory
         }
 
         $stmt = $this->db->prepare(
-            "SELECT l.BookID, p.PublisherID AS ID, p.Name, p.Status,
-                    p.LogoURL
+            "SELECT l.BookID, p.PublisherID AS ID, p.Name, p.Description,
+                    p.Status, p.LogoURL
              FROM book_publisher l
              JOIN publisher p ON p.PublisherID = l.PublisherID
              WHERE l.BookID IN ($marks)"
