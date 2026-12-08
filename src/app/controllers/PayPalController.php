@@ -91,6 +91,10 @@ class PayPalController extends BaseController
         }
 
         $userId = $_SESSION['UserID'];
+        $paymentMethodId = (int) ($_POST['payment_method_id'] ?? 0);
+        if ($paymentMethodId <= 0) {
+            throw new RuntimeException('Vui lòng chọn phương thức thanh toán.');
+        }
 
         if (!empty($_POST['new_address'])) {
             $addressId = $this->addressModel->create(
@@ -158,6 +162,16 @@ class PayPalController extends BaseController
             $promoId     = $promo['PromoID'];
             $totalAmount = $subtotal - Promo::calculateDiscount($promo, (float) $subtotal);
         }
+
+        return [
+            'userId'          => $userId,
+            'addressId'       => $addressId,
+            'subtotal'        => $subtotal,
+            'totalAmount'     => $totalAmount,
+            'promoId'         => $promoId,
+            'paymentMethodId' => $paymentMethodId,
+            'recalculatedCart' => $recalculatedCart,
+        ];
     }
 
     // -----------------------------------------------------------------------
