@@ -151,10 +151,10 @@
                         : '<span class="badge bg-danger">Ẩn</span>';
 
                     const actionBtn = promo.Status == 1
-                        ? `<button type="button" class="btn btn-sm btn-danger fw-bold ms-1 delete-btn">
+                        ? `<button type="button" class="btn btn-sm btn-danger fw-bold delete-btn">
                                <i class="fas fa-trash"></i> Ẩn
                            </button>`
-                        : `<button type="button" class="btn btn-sm btn-success fw-bold ms-1 restore-btn">
+                        : `<button type="button" class="btn btn-sm btn-success fw-bold restore-btn">
                                <i class="fas fa-eye"></i> Hiện
                            </button>`;
 
@@ -173,11 +173,13 @@
                         <td data-order="${promo.ReportRevenue}">${money(promo.ReportRevenue)}</td>
                         <td>${statusBadge}</td>
                         <td>
+                            <div class="admin-table-actions">
                             <a href="/admin/promos/promo?id=${promo.PromoID}"
                                class="btn btn-sm fw-bold btn-primary">
                                 <i class="fas fa-eye"></i> Xem
                             </a>
                             ${actionBtn}
+                            </div>
                         </td>
                     `;
 

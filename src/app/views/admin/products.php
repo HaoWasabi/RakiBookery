@@ -116,19 +116,21 @@
                                         <?php endif; ?>
                                     </td>
                                     <td>
-                                        <a href="/admin/products/product-detail?id=<?= $book['BookID'] ?>"
-                                            class="btn btn-sm fw-bold btn-primary">
-                                            <i class="fas fa-eye"></i> Xem
-                                        </a>
-                                        <?php if ($book['Status'] == 1): ?>
-                                            <button type="button" class="btn btn-sm btn-danger fw-bold ms-1 delete-btn">
-                                                <i class="fas fa-trash"></i> Ẩn
-                                            </button>
-                                        <?php else: ?>
-                                            <button type="button" class="btn btn-sm btn-success fw-bold ms-1 restore-btn">
-                                                <i class="fas fa-undo"></i> Hiện
-                                            </button>
-                                        <?php endif; ?>
+                                        <div class="admin-table-actions">
+                                            <a href="/admin/products/product-detail?id=<?= $book['BookID'] ?>"
+                                                class="btn btn-sm fw-bold btn-primary">
+                                                <i class="fas fa-eye"></i> Xem
+                                            </a>
+                                            <?php if ($book['Status'] == 1): ?>
+                                                <button type="button" class="btn btn-sm btn-danger fw-bold delete-btn">
+                                                    <i class="fas fa-trash"></i> Ẩn
+                                                </button>
+                                            <?php else: ?>
+                                                <button type="button" class="btn btn-sm btn-success fw-bold restore-btn">
+                                                    <i class="fas fa-undo"></i> Hiện
+                                                </button>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -337,25 +339,27 @@
                     // Actions column
                     cell = document.createElement('td');
                     let actions = `
-                        <a href="/admin/products/product-detail?id=${book.BookID}" class="btn btn-sm fw-bold btn-primary">
-                            <i class="fas fa-eye"></i> Xem
-                        </a>
+                        <div class="admin-table-actions">
+                            <a href="/admin/products/product-detail?id=${book.BookID}" class="btn btn-sm fw-bold btn-primary">
+                                <i class="fas fa-eye"></i> Xem
+                            </a>
                     `;
 
                     if (book.Status == 1) {
                         actions += `
-                            <button type="button" class="btn btn-sm btn-danger fw-bold ms-1 delete-btn">
+                            <button type="button" class="btn btn-sm btn-danger fw-bold delete-btn">
                                 <i class="fas fa-trash"></i> Ẩn
                             </button>
                         `;
                     } else {
                         actions += `
-                            <button type="button" class="btn btn-sm btn-success fw-bold ms-1 restore-btn">
+                            <button type="button" class="btn btn-sm btn-success fw-bold restore-btn">
                                 <i class="fas fa-undo"></i> Hiện
                             </button>
                         `;
                     }
 
+                    actions += '</div>';
                     cell.innerHTML = actions;
                     row.appendChild(cell);
 

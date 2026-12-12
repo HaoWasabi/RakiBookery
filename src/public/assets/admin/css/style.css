@@ -229,6 +229,32 @@ main {
     align-items: center;
     gap: 0.5rem;
 }
+
+#productsTable tbody td:last-child,
+#usersTable tbody td:last-child {
+    min-width: 170px;
+}
+
+#promosTable tbody td:last-child {
+    min-width: 145px;
+}
+
+#productsTable .admin-table-actions,
+#usersTable .admin-table-actions,
+#promosTable .admin-table-actions {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+#productsTable .admin-table-actions .btn,
+#usersTable .admin-table-actions .btn,
+#promosTable .admin-table-actions .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
 /* 
 @media (max-width: 767.98px) {
     #ordersTable.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control::before {

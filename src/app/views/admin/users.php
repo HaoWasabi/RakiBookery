@@ -102,17 +102,19 @@
                                     <?php endif; ?>
                                 </td>
                                 <td>
+                                    <div class="admin-table-actions">
                                     <a href="/admin/users/user-info?id=<?= $user['UserID'] ?>"
                                         class="btn btn-sm btn-primary fw-bold">
                                         <i class="fas fa-eye"></i> Xem
                                     </a>
                                     <button type="button"
-                                        class="btn btn-sm fw-bold <?= $user['Status'] == 1 ? 'btn-warning' : 'btn-success' ?> ms-1 toggle-status-btn"
+                                        class="btn btn-sm fw-bold <?= $user['Status'] == 1 ? 'btn-warning' : 'btn-success' ?> toggle-status-btn"
                                         <?= ($user['Role'] == 'admin' && $adminCount <= 1) ? 'disabled' : '' ?>
                                         title="<?= ($user['Role'] == 'admin' && $adminCount <= 1) ? 'Không thể khóa tài khoản admin duy nhất' : '' ?>">
                                         <i class="fas fa-<?= $user['Status'] == 1 ? 'lock' : 'unlock' ?>"></i>
                                         <?= $user['Status'] == 1 ? 'Khóa' : 'Mở khóa' ?>
                                     </button>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -304,15 +306,17 @@
                     const statusBtnText = user.Status == 1 ? 'Khóa' : 'Mở khóa';
 
                     let actions = `
+                        <div class="admin-table-actions">
                         <a href="/admin/users/user-info?id=${user.UserID}" class="btn btn-sm btn-primary fw-bold">
                             <i class="fas fa-eye"></i> Xem
                         </a>
                         <button type="button"
-                            class="btn btn-sm fw-bold ${statusBtnClass} ms-1 toggle-status-btn"
+                            class="btn btn-sm fw-bold ${statusBtnClass} toggle-status-btn"
                             ${isLastAdmin ? 'disabled' : ''}
                             title="${isLastAdmin ? 'Không thể khóa tài khoản admin duy nhất' : ''}">
                             <i class="fas fa-${statusBtnIcon}"></i> ${statusBtnText}
                         </button>
+                        </div>
                     `;
 
                     cell.innerHTML = actions;

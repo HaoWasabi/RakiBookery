@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             showConfirmation(
                 `Xác nhận ${action} thể loại`,
-                `Bạn có chắc chắn muốn ${action} thể loại "<strong>${name}</strong>"?`,
+                `Bạn có chắc chắn muốn ${action} thể loại "${name}"?`,
                 function () {
                     const loading = Swal.fire({
                         title: 'Đang xử lý...', allowOutsideClick: false,

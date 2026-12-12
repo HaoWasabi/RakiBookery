@@ -1292,13 +1292,23 @@ input::-webkit-credentials-auto-fill-button {
 }
 
 @media (max-width: 576px) {
+    .nav-menu {
+        flex-wrap: nowrap;
+    }
+
     .nav-item {
-        margin: 0 5px;
+        flex: 1 1 0;
+        min-width: 0;
+        margin: 0;
     }
 
     .nav-link {
-        padding: 8px 10px;
-        font-size: 14px;
+        padding: 8px 2px;
+        font-size: clamp(9px, 2.6vw, 14px);
+    }
+
+    .nav-text {
+        white-space: nowrap;
     }
 
     .nav-icon {
