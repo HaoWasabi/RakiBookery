@@ -651,18 +651,19 @@ document.addEventListener('DOMContentLoaded', function () {
                         String(row.Description || '')
                     );
 
-                    return '<a class="btn btn-sm btn-primary fw-bold" ' +
+                    return '<div class="directory-actions">' +
+                        '<a class="btn btn-sm btn-primary fw-bold" ' +
                         'href="/admin/' + kind + '/detail?id=' +
                         encodeURIComponent(row.ID) + '">' +
                         '<i class="fas fa-eye me-1"></i>Xem</a>' +
                         '<button type="button" class="btn btn-sm ' +
-                        actionClass + ' fw-bold ms-1 ' +
+                        actionClass + ' fw-bold ' +
                         actionBehaviorClass + '" ' +
                         'data-id="' + id + '" data-name="' + name +
                         '" data-description="' + description +
                         '" data-status="' + (isActive ? '1' : '0') + '">' +
                         '<i class="fas ' + actionIcon + '"></i> ' +
-                        action + '</button>';
+                        action + '</button></div>';
                 }
             }
         ],

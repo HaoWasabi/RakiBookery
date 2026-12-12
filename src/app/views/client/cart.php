@@ -1,4 +1,4 @@
-<div class="container my-5">
+<div class="container my-5 cart-page">
     <h2 class="section-title mb-4">Giỏ hàng của tôi</h2>
 
     <!-- Cart Content Wrapper -->
@@ -29,7 +29,7 @@
                     <!-- Cart Items Table -->
                     <div id="cartItemsContainer">
                         <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
+                            <table class="table table-hover align-middle mb-0 cart-items-table">
                                 <thead class="table-light">
                                     <tr>
                                         <th scope="col" width="100">Sản phẩm</th>
@@ -493,48 +493,3 @@
     // Initialize cart UI
     updateCartUI();
 </script>
-
-<style>
-    /* Cart page specific styles */
-    .table-responsive {
-        border-radius: 0.25rem;
-    }
-
-    .table thead {
-        background-color: #f8f9fa;
-    }
-
-    .table th,
-    .table td {
-        vertical-align: middle;
-    }
-
-    .item-qty {
-        text-align: center;
-        max-width: 60px;
-    }
-
-    input[type=number] {
-        -moz-appearance: textfield;
-    }
-
-    .decrease-qty,
-    .increase-qty {
-        transition: all 0.2s;
-    }
-
-    .decrease-qty:disabled,
-    .increase-qty:disabled {
-        opacity: 0.5;
-    }
-
-    .remove-item {
-        border: none;
-        background: transparent;
-        transition: all 0.2s;
-    }
-
-    .remove-item:hover {
-        transform: scale(1.2);
-    }
-</style>

@@ -1,6 +1,6 @@
 <!-- Products Content -->
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="admin-page-header d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0 text-gray-800">Quản lý sản phẩm</h1>
         <a href="/admin/products/add" class="btn btn-primary">
             <i class="fas fa-plus mr-2"></i> Thêm sản phẩm mới
@@ -45,8 +45,8 @@
                     </select>
                 </div>
             </div>
-            <div class="text-end">
-                <button type="button" id="reset-btn" class="btn btn-secondary me-2">
+            <div class="d-grid d-sm-flex justify-content-sm-end gap-2">
+                <button type="button" id="reset-btn" class="btn btn-secondary">
                     <i class="fas fa-redo mr-2"></i> Đặt lại
                 </button>
                 <button type="button" id="search-btn" class="btn btn-primary">

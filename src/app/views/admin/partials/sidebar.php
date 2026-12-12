@@ -54,7 +54,6 @@ $sidebarGroups = [
                         <li class="nav-item mb-1">
                             <a href="<?= $menu[1] ?>"
                                aria-label="<?= htmlspecialchars($menu[3], ENT_QUOTES, 'UTF-8') ?>"
-                               title="<?= htmlspecialchars($menu[3], ENT_QUOTES, 'UTF-8') ?>"
                                class="nav-link d-flex align-items-center <?= ($active_menu ?? '') === $menu[0] ? 'active' : '' ?>">
                                 <span class="menu-icon-wrapper">
                                     <i class="<?= $menu[2] ?> menu-icon"></i>

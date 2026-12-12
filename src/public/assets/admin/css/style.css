@@ -223,6 +223,111 @@ main {
     padding-top: 0 !important;
 }
 
+.directory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+/* 
+@media (max-width: 767.98px) {
+    #ordersTable.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control::before {
+        content: "\f078";
+        font-family: "Font Awesome 6 Free";
+        font-size: 0.65em;
+        font-weight: 900;
+    }
+
+    #ordersTable.dataTable.dtr-inline.collapsed > tbody > tr.parent > td.dtr-control::before {
+        content: "\f077";
+    }
+} */
+
+@media (max-width: 575.98px) {
+    .content-wrapper main {
+        padding-right: 0.75rem !important;
+        padding-left: 0.75rem !important;
+    }
+
+    .admin-page-header {
+        align-items: stretch !important;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 1rem !important;
+    }
+
+    .admin-page-header h1 {
+        margin-bottom: 0;
+        font-size: 1.35rem;
+        line-height: 1.3;
+    }
+
+    .admin-page-header .btn {
+        width: 100%;
+    }
+
+    .category-table,
+    .category-table tbody {
+        display: block;
+        width: 100% !important;
+    }
+
+    .category-table thead {
+        display: none;
+    }
+
+    .category-table tbody tr {
+        display: block;
+        margin-bottom: 0.75rem;
+        overflow: hidden;
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+    }
+
+    .category-table tbody td {
+        display: grid;
+        grid-template-columns: minmax(6.5rem, 35%) minmax(0, 1fr);
+        gap: 0.5rem;
+        align-items: start;
+        border-width: 0 0 1px;
+        padding: 0.75rem;
+        overflow-wrap: anywhere;
+    }
+
+    .category-table tbody td::before {
+        content: attr(data-label);
+        color: #495057;
+        font-weight: 600;
+    }
+
+    .category-table tbody td:last-child {
+        border-bottom: 0;
+    }
+
+    .category-table tbody td[colspan] {
+        display: block;
+    }
+
+    .category-table tbody td[colspan]::before {
+        content: none;
+    }
+
+    .category-table tbody td[data-label="Thao tác"] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .category-table tbody td[data-label="Thao tác"]::before {
+        flex-basis: 100%;
+    }
+
+    .category-table tbody td[data-label="Thao tác"] .ms-1 {
+        margin-left: 0 !important;
+    }
+}
+
 /* Fix alignment of datatable controls */
 .dataTables_wrapper .dataTables_length {
     display: flex;

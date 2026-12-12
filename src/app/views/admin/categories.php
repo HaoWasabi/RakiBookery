@@ -1,5 +1,5 @@
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="admin-page-header d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0 text-gray-800">Quản lý thể loại</h1>
         <a href="/admin/categories/add" class="btn btn-primary">
             <i class="fas fa-plus mr-2"></i> Thêm thể loại mới
@@ -9,7 +9,7 @@
     <div class="card mb-4">
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered table-hover">
+                <table class="table table-bordered table-hover category-table">
                     <thead class="table-light">
                         <tr>
                             <th width="5%">ID</th>
@@ -23,17 +23,17 @@
                         <?php if (!empty($categories)): ?>
                             <?php foreach ($categories as $category): ?>
                                 <tr>
-                                    <td><?= $category['CategoryID'] ?></td>
-                                    <td class="fw-bold"><?= htmlspecialchars($category['Name']) ?></td>
-                                    <td><?= htmlspecialchars($category['Description'] ?? 'Không có mô tả') ?></td>
-                                    <td>
+                                    <td data-label="ID"><?= $category['CategoryID'] ?></td>
+                                    <td data-label="Tên thể loại" class="fw-bold"><?= htmlspecialchars($category['Name']) ?></td>
+                                    <td data-label="Mô tả"><?= htmlspecialchars($category['Description'] ?? 'Không có mô tả') ?></td>
+                                    <td data-label="Trạng thái">
                                         <?php if ($category['Status'] == 1): ?>
                                             <span class="badge bg-success">Hiển thị</span>
                                         <?php else: ?>
                                             <span class="badge bg-danger">Ẩn</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td>
+                                    <td data-label="Thao tác">
                                         <a href="/admin/categories/category?id=<?= $category['CategoryID'] ?>"
                                             class="btn btn-sm btn-primary fw-bold">
                                             <i class="fas fa-eye"></i> Xem
